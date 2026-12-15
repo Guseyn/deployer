@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Libraries · Deployer</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/normalize.css">
+  <link rel="stylesheet" href="/css/e-ui.css">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="importmap">
+    { "imports": { "#ehtml/": "/js/ehtml/", "#ehtml/main": "/js/ehtml/main.js", "#e-ui/": "/js/e-ui/", "#e-dev/": "/js/e-dev/" } }
+  </script>
+  <script src="/js/app.js"></script>
+  <script src="/js/shell.js"></script>
+  <script src="/js/pages/libraries.js"></script>
+  <script type="module">
+    import '#ehtml/main'
+    import '#e-dev/loader.js'
+    import '#e-ui/e-dialog.js'
+    import '#e-ui/e-confirm.js'
+    import '#e-ui/e-toast.js'
+    import '#e-ui/e-sidebar.js'
+    import '#e-ui/e-kbd.js'
+  </script>
+</head>
+<body>
+  <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
+    <div data-page="libraries" is="e-stack" data-gap="lg">
+      <div class="toolbar">
+        <p class="small muted grow" style="margin:0">nodes, EHTML, e-ui and e-dev are copied into each project. Files are compared without <code>?v=</code> suffixes; <code>vendor.lock.json</code> records the commit each copy came from, which tells "outdated" apart from "edited in the project". <a href="/html/libraries.html">All projects →</a></p>
+        <label class="small" style="display:flex;align-items:center;gap:6px">Update from
+          <select class="input" data-lib-source style="min-width:0;width:auto">
+            <option value="local">local checkouts</option>
+            <option value="github">GitHub (default branch)</option>
+          </select>
+        </label>
+        <button class="ghost" onclick="loadLibraries(this)">Compare again</button>
+      </div>
+      <div data-libraries><div class="card empty">Comparing…</div></div>
+    </div>
+  </template>
+</body>
+</html>

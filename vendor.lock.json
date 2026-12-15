@@ -1,0 +1,26 @@
+{
+  "nodes": {
+    "source": "local:/Users/guseyn/my-projects/nodes.js",
+    "ref": "main",
+    "sha": "db329f92bc617cd59b21e45416d8b43284106c91",
+    "updatedAt": "2026-12-12T14:48:46.157Z"
+  },
+  "ehtml": {
+    "source": "local:/Users/guseyn/my-projects/EHTML",
+    "ref": "master",
+    "sha": "8b4215c699fdeb03d38b9e832983a039cc787785",
+    "updatedAt": "2026-12-12T14:48:46.451Z"
+  },
+  "eui": {
+    "source": "local:/Users/guseyn/my-projects/e-ui",
+    "ref": "main",
+    "sha": "676eafdfd15bf9659883e0d1c24a7bffa393aced",
+    "updatedAt": "2026-12-12T14:48:46.566Z"
+  },
+  "e-dev": {
+    "source": "local:/Users/guseyn/my-projects/e-pages",
+    "ref": "blueprint",
+    "sha": "31e22d803e63e2bb89af95322550f549b2d2604e",
+    "updatedAt": "2026-12-12T14:48:46.680Z"
+  }
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logs · Deployer</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/normalize.css">
+  <link rel="stylesheet" href="/css/e-ui.css">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="importmap">
+    { "imports": { "#ehtml/": "/js/ehtml/", "#ehtml/main": "/js/ehtml/main.js", "#e-ui/": "/js/e-ui/", "#e-dev/": "/js/e-dev/" } }
+  </script>
+  <script src="/js/app.js"></script>
+  <script src="/js/shell.js"></script>
+  <script src="/js/pages/logs.js"></script>
+  <script type="module">
+    import '#ehtml/main'
+    import '#e-dev/loader.js'
+    import '#e-ui/e-dialog.js'
+    import '#e-ui/e-confirm.js'
+    import '#e-ui/e-toast.js'
+    import '#e-ui/e-sidebar.js'
+    import '#e-ui/e-kbd.js'
+  </script>
+</head>
+<body data-needs-env>
+  <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
+    <div data-page="logs" is="e-stack" data-gap="lg">
+      <div class="toolbar">
+        <label class="field" style="flex-direction:row;align-items:center;gap:6px">Lines
+          <select class="input" data-lines style="min-width:0;width:auto">
+            <option>100</option><option selected>500</option><option>2000</option>
+          </select>
+        </label>
+        <input class="input grow" data-search type="search" placeholder="Search (plain text)" autocomplete="off">
+        <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-errors> Errors only</label>
+        <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-auto> Auto-refresh 5s</label>
+        <button data-primary onclick="loadLogs(this)">Refresh</button>
+      </div>
+      <div class="small muted" data-log-meta></div>
+      <div data-log-notice></div>
+      <pre class="log-box" data-log-box>Loading…</pre>
+    </div>
+  </template>
+</body>
+</html>

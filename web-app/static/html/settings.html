@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deployer · Settings</title>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/normalize.css">
+  <link rel="stylesheet" href="/css/e-ui.css">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "#ehtml/": "/js/ehtml/",
+        "#ehtml/main": "/js/ehtml/main.js",
+        "#e-ui/": "/js/e-ui/",
+        "#e-dev/": "/js/e-dev/"
+      }
+    }
+  </script>
+  <script src="/js/app.js"></script>
+  <script type="module">
+    import '#ehtml/main'
+    import '#e-dev/loader.js'
+    import '#e-ui/e-dialog.js'
+    import '#e-ui/e-confirm.js'
+    import '#e-ui/e-toast.js'
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/images/favicon.svg" width="22" height="22" alt="">Deployer</a>
+    <nav>
+      <a href="/">Projects</a>
+      <a href="/html/libraries.html">Libraries</a>
+      <a href="/html/settings.html" aria-current="page">Settings</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div is="e-stack" data-gap="xl">
+      <h1 is="e-h" data-font-family="typography">Settings</h1>
+      <p is="e-p" class="muted small">Stored in <code>data/deployer.sqlite</code> on this machine (gitignored, readable only by you). Tokens and keys can be replaced or cleared, but they're never shown again.</p>
+
+      <e-json
+        data-src="/api/settings"
+        data-response-name="settingsResponse"
+        data-actions-on-response="
+          if (responseOk(settingsResponse)) {
+            mapToTemplate('#settings-template', settingsResponse.body)
+            setTimeout(() => {
+              document.querySelector('[name=autocomplete_enabled]').value = settingsResponse.body.autocomplete_enabled || 'on'
+            })
+          }
+        ">
+      </e-json>
+
+      <template id="settings-template" data-object-name="settings">
+        <form is="e-form" data-no-style id="settings-form">
+          <div is="e-stack" data-gap="xl">
+          <section class="card" is="e-stack" data-gap="md">
+            <h3 is="e-h">Defaults</h3>
+            <div class="inline-form">
+              <label>Let's Encrypt email for new environments <input class="input" type="email" name="default_le_email" value="${settings.default_le_email}" placeholder="you@example.com"></label>
+            </div>
+          </section>
+
+          <section class="card" is="e-stack" data-gap="md">
+            <h3 is="e-h">Projects and libraries</h3>
+            <div class="inline-form">
+              <label style="flex: 1">"Add project" opens Finder in <input class="input" name="projects_dir" value="${settings.projects_dir}" placeholder="~/my-projects" style="width: 100%"></label>
+            </div>
+            <p class="small muted">Local checkouts the Libraries page copies from (empty = next to the deployer: ../nodes.js, ../EHTML, ../e-ui, ../e-pages).</p>
+            <div class="inline-form">
+              <label>nodes <input class="input" name="nodes_path" value="${settings.nodes_path}" placeholder="../nodes.js"></label>
+              <label>EHTML <input class="input" name="ehtml_path" value="${settings.ehtml_path}" placeholder="../EHTML"></label>
+              <label>e-ui <input class="input" name="eui_path" value="${settings.eui_path}" placeholder="../e-ui"></label>
+              <label>e-dev <input class="input" name="e_dev_path" value="${settings.e_dev_path}" placeholder="../e-pages"></label>
+            </div>
+          </section>
+
+          <section class="card" is="e-stack" data-gap="md">
+            <h3 is="e-h">SEO: Search Console (optional)</h3>
+            <p class="small muted">Google Search Console: in <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud → Credentials</a> create an OAuth client of type <strong>Desktop app</strong> (no redirect URI needed) and enable the Search Console API. Then press "Connect Search Console" in a project's Keywords tab.</p>
+            <div class="inline-form">
+              <label>Google client ID <input class="input" name="gsc_client_id" value="${settings.gsc_client_id}" style="min-width: 22rem"></label>
+              <label>Google client secret <input class="input" type="password" name="gsc_client_secret" autocomplete="off" placeholder="${settings.gsc_client_secret_set ? 'set (type to replace)' : ''}"></label>
+              <span class="small" data-text="${settings.gsc_refresh_token_set ? '✓ Search Console connected' : 'not connected'}"></span>
+            </div>
+            <div class="inline-form">
+              <label>Autocomplete ideas
+                <select class="input" name="autocomplete_enabled">
+                  <option value="on">on (unofficial Google / Bing suggest endpoints)</option>
+                  <option value="off">off</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <div is="e-row" data-gap="sm" data-keep-flex-direction-row-in-mobile>
+            <button
+              data-primary
+              data-request-url="/api/settings"
+              data-request-method="PUT"
+              data-request-headers="${window.deployerHeaders}"
+              data-response-name="saveResponse"
+              data-button-ajax-text="Saving…"
+              onclick="this.form.submit(this)"
+              data-actions-on-response="
+                if (responseOk(saveResponse, 'Settings saved')) {
+                  setTimeout(() => location.reload(), 600)
+                }
+              ">Save settings</button>
+            <button class="ghost danger" type="button" onclick="clearSecret('gsc_refresh_token')">Disconnect Search Console</button>
+          </div>
+          </div>
+        </form>
+      </template>
+    </div>
+  </main>
+
+  <script>
+    async function clearSecret(key) {
+      if (await confirmAction(`Clear ${key.replace(/_/g, ' ')}?`, 'Clear')) {
+        if (await apiOrToast('PUT', '/api/settings', { [`clear_${key}`]: true })) {
+          location.reload()
+        }
+      }
+    }
+  </script>
+</body>
+</html>

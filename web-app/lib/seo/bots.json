@@ -1,0 +1,29 @@
+{
+  "_note": "robots.txt tokens of AI crawlers, grouped by what they do. Check against the vendors' docs and github.com/ai-robots-txt/ai.robots.txt from time to time; tokens change.",
+  "answer": [
+    { "token": "OAI-SearchBot", "owner": "OpenAI", "what": "ChatGPT search index" },
+    { "token": "ChatGPT-User", "owner": "OpenAI", "what": "fetches a page when a ChatGPT user asks about it" },
+    { "token": "Claude-SearchBot", "owner": "Anthropic", "what": "Claude search index" },
+    { "token": "Claude-User", "owner": "Anthropic", "what": "fetches a page when a Claude user asks about it" },
+    { "token": "PerplexityBot", "owner": "Perplexity", "what": "Perplexity search index" },
+    { "token": "Perplexity-User", "owner": "Perplexity", "what": "fetches a page for a Perplexity user" },
+    { "token": "DuckAssistBot", "owner": "DuckDuckGo", "what": "DuckAssist answers" },
+    { "token": "MistralAI-User", "owner": "Mistral", "what": "fetches a page for a Le Chat user" }
+  ],
+  "training": [
+    { "token": "GPTBot", "owner": "OpenAI", "what": "model training" },
+    { "token": "ClaudeBot", "owner": "Anthropic", "what": "model training" },
+    { "token": "Google-Extended", "owner": "Google", "what": "Gemini training and grounding (not Google Search)" },
+    { "token": "Applebot-Extended", "owner": "Apple", "what": "Apple Intelligence training (not Siri / Spotlight search)" },
+    { "token": "CCBot", "owner": "Common Crawl", "what": "open crawl used by many model trainers" },
+    { "token": "meta-externalagent", "owner": "Meta", "what": "model training" },
+    { "token": "Amazonbot", "owner": "Amazon", "what": "Alexa answers and training" },
+    { "token": "Bytespider", "owner": "ByteDance", "what": "model training" }
+  ],
+  "snapshotUserAgents": [
+    "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai",
+    "PerplexityBot", "Perplexity-User", "DuckAssistBot", "MistralAI-User", "CCBot", "meta-externalagent", "Amazonbot",
+    "Bytespider", "Applebot", "bingbot", "BingPreview", "DuckDuckBot", "YandexBot", "Baiduspider", "Yeti", "SeznamBot",
+    "facebookexternalhit", "Twitterbot", "LinkedInBot", "Slackbot", "Discordbot", "WhatsApp", "TelegramBot", "redditbot"
+  ]
+}

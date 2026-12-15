@@ -1,0 +1,154 @@
+<div is="overlay"></div>
+<header is="e-header">
+  <span class="project-title" data-project-name>Project</span>
+  <a href="/"><img src="/images/favicon.svg" width="24" height="24" alt="Deployer: all projects"></a>
+</header>
+<e-sidebar
+  data-side="left"
+  data-mobile-header='header[is="e-header"]'
+  data-mobile-menu-icon="/images/icons/menu.svg"
+  data-mobile-body-overlay="div[is='overlay']">
+  <header>
+    <a class="brand" href="/"><img src="/images/favicon.svg" alt=""><span>Deployer</span></a>
+  </header>
+  <kbd is="e-kbd"
+    data-absolute
+    aria-label="Toggle sidebar open or closed. Shortcut: Shift S"
+    aria-keyshortcuts="Shift+S"
+    data-action="
+      const sidebar = document.querySelector('e-sidebar')
+      if (sidebar.getAttribute('data-state') === 'open') {
+        sidebar.close()
+      } else {
+        sidebar.open()
+      }
+    ">
+    ⇧ + S
+  </kbd>
+  <nav id="e-sidebar-nav">
+    <a href="/" aria-label="All projects">
+      <img alt="" aria-hidden="true" src="/images/icons/arrow_back.svg">
+      <span>All projects</span>
+    </a>
+    <hr is="e-divider">
+    <a href="${projectPageUrl('setup')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/checklist.svg">
+      <span>Setup</span>
+    </a>
+    <a href="${projectPageUrl('scripts')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/terminal.svg">
+      <span>Remote scripts</span>
+    </a>
+    <a href="${projectPageUrl('logs')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/article.svg">
+      <span>Logs</span>
+    </a>
+    <a href="${projectPageUrl('database')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/storage.svg">
+      <span>Database</span>
+    </a>
+    <a href="${projectPageUrl('processes')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/account_tree.svg">
+      <span>Processes</span>
+    </a>
+    <a href="${projectPageUrl('certificate')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/lock.svg">
+      <span>Certificate</span>
+    </a>
+    <a href="${projectPageUrl('seo')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/search.svg">
+      <span>SEO</span>
+    </a>
+    <a href="${projectPageUrl('libraries')}" data-selected="${isSelectedNavLink(this)}">
+      <img alt="" aria-hidden="true" src="/images/icons/widgets.svg">
+      <span>Libraries</span>
+    </a>
+    <hr is="e-divider">
+    <a href="/html/settings.html">
+      <img alt="" aria-hidden="true" src="/images/icons/settings.svg">
+      <span>Settings</span>
+    </a>
+  </nav>
+  <footer>
+    <div is="e-row" data-keep-flex-direction-row-in-mobile>
+      <span class="project-name" data-project-name data-hide-on-sidebar-closed>Project</span>
+      <div is="e-stack" data-gap="3xs" data-hide-on-sidebar-closed>
+        <button
+          is="e-with-icon"
+          aria-label="Collapse sidebar"
+          data-height="md"
+          onclick="document.querySelector('e-sidebar').close()">
+          <img alt="" aria-hidden="true" src="/images/icons/collapse.svg">
+        </button>
+      </div>
+    </div>
+  </footer>
+</e-sidebar>
+<main is="e-main">
+  <div is="e-box" data-block-center data-default-main-width data-padding="xl">
+    <div is="e-stack" data-gap="xl">
+      <div class="project-head">
+        <div is="e-stack" data-gap="3xs">
+          <h1 is="e-h" data-font-family="typography" data-project-name>Project</h1>
+          <span class="where" data-project-where></span>
+        </div>
+        <div class="actions">
+          <button class="ghost" onclick="checkProject(this)" title="Scan env files, compose files and remote-*.sh scripts again, and fill what's missing">Check Project</button>
+          <button class="ghost" onclick="renameProject()">Rename</button>
+          <button class="ghost danger" onclick="removeProject()">Remove</button>
+        </div>
+      </div>
+      <div class="env-bar" id="env-bar" data-page-needs-env></div>
+      <div id="page-content"></div>
+    </div>
+  </div>
+</main>
+
+<!-- New environment -->
+<dialog is="e-dialog" id="new-env-dialog" data-size="large" data-close-icon="/images/close-dark.svg">
+  <div class="dialog-body">
+    <h2 is="e-h">New environment</h2>
+    <p is="e-p" class="muted small">An environment is one server setup (prod, preprod, staging…). Its settings live in an env file the app reads with <code>ENV=&lt;name&gt;</code>. The file holds secrets, so it is added to <code>.gitignore</code>.</p>
+    <div class="fields">
+      <label class="field">Name
+        <input class="input" id="new-env-name" placeholder="prod" pattern="[a-z][a-z0-9-]*" autocomplete="off">
+      </label>
+      <label class="field">Env file (inside the project)
+        <input class="input" id="new-env-file" placeholder="web-app/env/prod.json" autocomplete="off">
+      </label>
+    </div>
+    <div class="actions">
+      <button class="ghost" onclick="pickEnvFile()">Choose in Finder…</button>
+      <button class="ghost" onclick="previewNewEnv()">Preview changes</button>
+    </div>
+    <div id="new-env-review"></div>
+    <div class="actions">
+      <button data-primary onclick="createEnv(this)">Create environment</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Rename project -->
+<dialog is="e-dialog" id="rename-project-dialog" data-close-icon="/images/close-dark.svg">
+  <div class="dialog-body">
+    <h2 is="e-h">Rename project</h2>
+    <label class="field">Name shown in the deployer (empty = the folder name)
+      <input class="input" autocomplete="off">
+    </label>
+    <div class="actions"><button data-primary data-save>Save</button></div>
+  </div>
+</dialog>
+
+<!-- File change review (used by every generator) -->
+<dialog is="e-dialog" id="review-dialog" data-size="large" data-close-icon="/images/close-dark.svg">
+  <div class="dialog-body">
+    <h2 is="e-h" data-review-title>Review changes</h2>
+    <p is="e-p" class="muted small" data-review-intro></p>
+    <div data-review-notes></div>
+    <div class="changes" data-review-files></div>
+    <div class="actions">
+      <button data-primary data-review-confirm>Write selected files</button>
+      <button class="ghost" data-review-cancel>Cancel</button>
+    </div>
+  </div>
+</dialog>

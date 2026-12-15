@@ -1,0 +1,17 @@
+{
+  "port": 4300,
+  "host": "127.0.0.1",
+  "domain": "",
+  "key": "./web-app/ssl/key.tmp.pem",
+  "cert": "./web-app/ssl/cert.tmp.pem",
+  "tmpKey": "./web-app/ssl/key.tmp.pem",
+  "tmpCert": "./web-app/ssl/cert.tmp.pem",
+  "webroot": "web-app",
+  "numberOfWorkers": 1,
+  "useCache": false,
+  "cacheControl": "no-cache",
+  "dataDir": "./data",
+  "eDev": {
+    "editor": "subl"
+  }
+}

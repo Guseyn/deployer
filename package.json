@@ -1,0 +1,44 @@
+{
+  "name": "deployer",
+  "version": "0.1.0",
+  "description": "Local end-to-end deploy guide for nodes + EHTML + e-ui apps (DigitalOcean, DNS, Let's Encrypt, SEO)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning web-app/main.js",
+    "restart": "node web-app/restart.js",
+    "migrate": "node --no-warnings=ExperimentalWarning web-app/runners/migrate.js",
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.js'",
+    "lint": "eslint --fix web-app/*.js web-app/api web-app/lib web-app/db web-app/runners",
+    "nodes:update": "scripts/vendor.sh nodes remote",
+    "ehtml:update": "scripts/vendor.sh ehtml remote",
+    "eui:update": "scripts/vendor.sh eui remote",
+    "e-dev:update": "scripts/vendor.sh e-dev remote",
+    "nodes:local:update": "scripts/vendor.sh nodes local",
+    "ehtml:local:update": "scripts/vendor.sh ehtml local",
+    "eui:local:update": "scripts/vendor.sh eui local",
+    "e-dev:local:update": "E_DEV_PATH=../e-pages scripts/vendor.sh e-dev local"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/Guseyn/deployer.git"
+  },
+  "author": "Guseyn Ismayylov",
+  "license": "MIT",
+  "imports": {
+    "#nodes/*": "./nodes/*",
+    "#web-app/*": "./web-app/*"
+  },
+  "browser.importmap": {
+    "#ehtml/": "/js/ehtml/",
+    "#ehtml/main": "/js/ehtml/main.js",
+    "#e-ui/": "/js/e-ui/",
+    "#e-dev/": "/js/e-dev/"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
