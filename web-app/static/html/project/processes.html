@@ -28,12 +28,12 @@
 <body data-needs-env>
   <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
     <div data-page="processes" is="e-stack" data-gap="lg">
-      <div class="toolbar">
-        <div class="chips grow" data-chips></div>
-        <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-auto> Auto-refresh 10s</label>
+      <div data-toolbar>
+        <div data-chips data-flex-grow></div>
+        <label data-font-size="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-auto> Auto-refresh 10s</label>
         <button data-primary onclick="loadProcesses(this)">Refresh</button>
       </div>
-      <div data-proc-body><div class="card empty">Loading…</div></div>
+      <div data-proc-body><div data-card data-empty>Loading…</div></div>
     </div>
   </template>
 </body>

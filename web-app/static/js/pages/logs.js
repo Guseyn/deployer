@@ -31,7 +31,7 @@ function renderLines(lines, search) {
       }
       html = out + h(line.slice(i))
     }
-    return ERROR_LINE.test(line) ? `<span class="err">${html}</span>` : html
+    return ERROR_LINE.test(line) ? `<span data-elm="err">${html}</span>` : html
   }).join('\n')
 }
 
@@ -53,17 +53,17 @@ async function loadLogs(button, { quietErrors = false } = {}) {
     if (!result.exists) {
       meta.textContent = result.container ? `Container ${result.container.name}: ${result.container.status}` : ''
       notice.innerHTML = `
-        <div class="notice warn" style="display:flex;flex-wrap:wrap;gap:var(--e-spacing-md);align-items:center">
+        <div data-notice="warn" style="display:flex;flex-wrap:wrap;gap:var(--e-spacing-md);align-items:center">
           <span style="flex:1">No <code>output.log</code> on the server or in the container. nodes apps write it when <code>primary.js</code> passes <code>logFile</code>; the compose file should mount it so it survives rebuilds.</span>
           <button data-primary onclick="setupLogFile(this)">Set up log file</button>
         </div>`
       box.textContent = result.lines.length ? result.lines.join('\n') : '(nothing to show)'
     } else {
       notice.innerHTML = result.source === 'container'
-        ? `<div class="notice">Reading <code>${h(result.file)}</code> inside the container: it's lost on rebuild. <button class="ghost" onclick="setupLogFile(this)">Keep it on the server</button></div>`
+        ? `<div data-notice>Reading <code>${h(result.file)}</code> inside the container: it's lost on rebuild. <button data-ghost onclick="setupLogFile(this)">Keep it on the server</button></div>`
         : ''
       meta.innerHTML = [
-        `<span class="mono">${h(result.file)}</span>`,
+        `<span data-mono>${h(result.file)}</span>`,
         result.sizeInBytes !== undefined ? formatBytes(result.sizeInBytes) : null,
         result.linesCount !== undefined ? `${result.linesCount.toLocaleString()} lines` : null,
         result.modifiedAt ? `modified ${timeAgo(result.modifiedAt)}` : null,

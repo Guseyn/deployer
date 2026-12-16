@@ -28,12 +28,12 @@
 <body data-needs-env>
   <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
     <div data-page="certificate" is="e-stack" data-gap="lg">
-      <div class="toolbar">
-        <p class="small muted grow" style="margin:0">The certificate the site serves now, and the files certbot keeps on the server (<code>ssl/live/*/cert.pem</code>).</p>
-        <button class="ghost" onclick="renewNow(this)">Renew now</button>
+      <div data-toolbar>
+        <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">The certificate the site serves now, and the files certbot keeps on the server (<code>ssl/live/*/cert.pem</code>).</p>
+        <button data-ghost onclick="renewNow(this)">Renew now</button>
         <button data-primary onclick="loadCertificates(this)">Refresh</button>
       </div>
-      <div data-cert-body><div class="card empty">Loading…</div></div>
+      <div data-cert-body><div data-card data-empty>Loading…</div></div>
     </div>
   </template>
 </body>

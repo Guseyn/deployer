@@ -11,15 +11,15 @@ async function loadScripts() {
   const box = document.querySelector('[data-scripts]')
   if (scriptRows.length === 0) {
     box.innerHTML = `
-      <div class="card empty">
+      <div data-card data-empty>
         <p>No scripts for <b>${h(Shell.env.name)}</b> yet.</p>
-        <p class="small">Generate the default ones (git pull, restart, rebuild, certificate…) once the droplet IP is known (Setup → step 1).</p>
+        <p data-font-size="sm">Generate the default ones (git pull, restart, rebuild, certificate…) once the droplet IP is known (Setup → step 1).</p>
       </div>`
     return
   }
   box.innerHTML = `
-    <div class="table-wrap">
-      <table class="data">
+    <div data-table-wrap>
+      <table data-table>
         <thead><tr><th style="width:3rem"></th><th>Command</th><th>File</th><th>Last run</th><th></th></tr></thead>
         <tbody>${scriptRows.map(scriptRowHtml).join('')}</tbody>
       </table>
@@ -31,23 +31,23 @@ function scriptRowHtml(s) {
   return `
     <tr>
       <td>
-        <button is="e-with-icon" class="ghost" title="Run" aria-label="Run ${h(s.displayName)}" onclick="runScript(${s.id}, this)" ${s.exists ? '' : 'disabled'} style="padding:4px 8px">
+        <button is="e-with-icon" data-ghost title="Run" aria-label="Run ${h(s.displayName)}" onclick="runScript(${s.id}, this)" ${s.exists ? '' : 'disabled'} style="padding:4px 8px">
           <img src="/images/icons/play.svg" width="22" height="22" alt="">
         </button>
       </td>
       <td style="white-space:normal">
         <div style="font-weight:600">${h(s.displayName)}</div>
-        ${s.what ? `<div class="small muted">${h(s.what)}</div>` : ''}
-        ${s.envName === null && s.envId === null ? '<span class="pill">any environment</span>' : ''}
-        ${s.kind === 'custom' ? '<span class="pill">custom</span>' : ''}
-        ${!s.exists ? '<span class="pill" data-status="error">file missing</span>' : ''}
+        ${s.what ? `<div data-font-size="sm" data-color="muted">${h(s.what)}</div>` : ''}
+        ${s.envName === null && s.envId === null ? '<span data-pill>any environment</span>' : ''}
+        ${s.kind === 'custom' ? '<span data-pill>custom</span>' : ''}
+        ${!s.exists ? '<span data-pill data-status="error">file missing</span>' : ''}
       </td>
-      <td class="mono">${h(s.file)}${s.generated ? '' : ' <span class="small muted">(hand-written)</span>'}</td>
-      <td>${last ? `<button class="ghost" onclick="openJob('${last.job_id}', { quiet: true })"><span class="pill" data-status="${h(last.status)}">${h(last.status)}</span> ${h(timeAgo(last.started_at))}</button>` : '<span class="muted small">never</span>'}</td>
+      <td data-mono>${h(s.file)}${s.generated ? '' : ' <span data-font-size="sm" data-color="muted">(hand-written)</span>'}</td>
+      <td>${last ? `<button data-ghost onclick="openJob('${last.job_id}', { quiet: true })"><span data-pill data-status="${h(last.status)}">${h(last.status)}</span> ${h(timeAgo(last.started_at))}</button>` : '<span data-color="muted" data-font-size="sm">never</span>'}</td>
       <td style="text-align:right">
-        <button class="ghost" onclick="viewScript(${s.id})">View</button>
-        <button class="ghost" onclick="renameScript(${s.id})">Rename</button>
-        <button class="ghost danger" onclick="removeScript(${s.id})">Remove</button>
+        <button data-ghost onclick="viewScript(${s.id})">View</button>
+        <button data-ghost onclick="renameScript(${s.id})">Rename</button>
+        <button data-ghost="danger" onclick="removeScript(${s.id})">Remove</button>
       </td>
     </tr>`
 }
@@ -72,23 +72,23 @@ async function loadRuns() {
   const runs = await api('GET', `/api/projects/${urlParams.id}/script-runs?env=${Shell.env.id}`)
   const box = document.querySelector('[data-runs]')
   if (runs.length === 0) {
-    box.innerHTML = '<div class="card empty">No runs yet.</div>'
+    box.innerHTML = '<div data-card data-empty>No runs yet.</div>'
     return
   }
   box.innerHTML = `
-    <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Started</th><th>Command</th><th>Env</th><th>Status</th><th class="num">Took</th><th></th></tr></thead>
+    <div data-table-wrap>
+      <table data-table>
+        <thead><tr><th>Started</th><th>Command</th><th>Env</th><th>Status</th><th data-num>Took</th><th></th></tr></thead>
         <tbody>${runs.map(r => {
           const took = r.finished_at ? Math.round((new Date(r.finished_at) - new Date(r.started_at)) / 1000) : null
           return `
             <tr>
               <td title="${h(r.started_at)}">${h(formatDate(r.started_at))}</td>
-              <td><b>${h(r.display_name)}</b> <span class="mono muted">${h(r.file)}</span></td>
+              <td><b>${h(r.display_name)}</b> <span data-mono data-color="muted">${h(r.file)}</span></td>
               <td>${h(r.env_name || '—')}</td>
-              <td><span class="pill" data-status="${h(r.status)}">${h(r.status)}${r.exit_code !== null && r.exit_code !== undefined && r.status !== 'succeeded' ? ` (exit ${h(r.exit_code)})` : ''}</span></td>
-              <td class="num">${took === null ? '…' : took < 60 ? `${took}s` : `${Math.floor(took / 60)}m ${took % 60}s`}</td>
-              <td style="text-align:right"><button class="ghost" onclick="openJob('${h(r.job_id)}', { quiet: true })">Log</button></td>
+              <td><span data-pill data-status="${h(r.status)}">${h(r.status)}${r.exit_code !== null && r.exit_code !== undefined && r.status !== 'succeeded' ? ` (exit ${h(r.exit_code)})` : ''}</span></td>
+              <td data-num>${took === null ? '…' : took < 60 ? `${took}s` : `${Math.floor(took / 60)}m ${took % 60}s`}</td>
+              <td style="text-align:right"><button data-ghost onclick="openJob('${h(r.job_id)}', { quiet: true })">Log</button></td>
             </tr>`
         }).join('')}</tbody>
       </table>

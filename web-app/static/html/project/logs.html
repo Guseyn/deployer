@@ -28,20 +28,20 @@
 <body data-needs-env>
   <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
     <div data-page="logs" is="e-stack" data-gap="lg">
-      <div class="toolbar">
-        <label class="field" style="flex-direction:row;align-items:center;gap:6px">Lines
-          <select class="input" data-lines style="min-width:0;width:auto">
+      <div data-toolbar>
+        <label data-form-field style="flex-direction:row;align-items:center;gap:6px">Lines
+          <select data-input data-lines style="min-width:0;width:auto">
             <option>100</option><option selected>500</option><option>2000</option>
           </select>
         </label>
-        <input class="input grow" data-search type="search" placeholder="Search (plain text)" autocomplete="off">
-        <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-errors> Errors only</label>
-        <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-auto> Auto-refresh 5s</label>
+        <input data-input data-flex-grow data-search type="search" placeholder="Search (plain text)" autocomplete="off">
+        <label data-font-size="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-errors> Errors only</label>
+        <label data-font-size="sm" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-auto> Auto-refresh 5s</label>
         <button data-primary onclick="loadLogs(this)">Refresh</button>
       </div>
-      <div class="small muted" data-log-meta></div>
+      <div data-font-size="sm" data-color="muted" data-log-meta></div>
       <div data-log-notice></div>
-      <pre class="log-box" data-log-box>Loading…</pre>
+      <pre data-log-box>Loading…</pre>
     </div>
   </template>
 </body>

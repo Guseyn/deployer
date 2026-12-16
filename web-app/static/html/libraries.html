@@ -29,8 +29,8 @@
   </script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/"><img src="/images/favicon.svg" width="22" height="22" alt="">Deployer</a>
+  <header data-topbar>
+    <a data-elm="brand" href="/" aria-label="Deployer: all projects"><span data-elm="prompt">&gt;</span><span data-elm="word">deployer</span><span data-elm="cursor">_</span></a>
     <nav>
       <a href="/">Projects</a>
       <a href="/html/libraries.html" aria-current="page">Libraries</a>
@@ -38,43 +38,43 @@
     </nav>
   </header>
 
-  <main class="page">
+  <main data-page-body>
     <div is="e-stack" data-gap="xl">
       <div is="e-stack" data-gap="sm">
-        <a class="small" id="back-link" href="/" hidden>← Project</a>
+        <a data-font-size="sm" id="back-link" href="/" hidden>← Project</a>
         <h1 is="e-h" data-font-family="typography" id="page-title">Libraries</h1>
-        <p class="muted small">nodes, EHTML, e-ui and e-dev are copied into each project (like <code>scripts/vendor.sh</code>). Files are compared without <code>?v=</code> cache suffixes. <code>vendor.lock.json</code> records the commit each copy came from, which tells "outdated" apart from "edited in the project".</p>
+        <p data-color="muted" data-font-size="sm">nodes, EHTML, e-ui and e-dev are copied into each project (like <code>scripts/vendor.sh</code>). Files are compared without <code>?v=</code> cache suffixes. <code>vendor.lock.json</code> records the commit each copy came from, which tells "outdated" apart from "edited in the project".</p>
       </div>
 
-      <section class="card" is="e-stack" data-gap="md">
+      <section data-card is="e-stack" data-gap="md">
         <div is="e-row" data-gap="sm" data-align-items="center" data-keep-flex-direction-row-in-mobile>
           <h3 is="e-h">Sources</h3>
           <div is="e-spacer"></div>
-          <label class="small">Update from
-            <select class="input" id="source-kind" onchange="sourceKindChanged()">
+          <label data-font-size="sm">Update from
+            <select data-input id="source-kind" onchange="sourceKindChanged()">
               <option value="local">local checkouts</option>
               <option value="github">GitHub (default branch)</option>
             </select>
           </label>
-          <button class="ghost" onclick="fetchSources()">git fetch checkouts</button>
+          <button data-ghost onclick="fetchSources()">git fetch checkouts</button>
         </div>
-        <div id="sources"><p class="muted small">Loading…</p></div>
+        <div id="sources"><p data-color="muted" data-font-size="sm">Loading…</p></div>
       </section>
 
-      <section class="card" is="e-stack" data-gap="md" id="detail-section" hidden>
+      <section data-card is="e-stack" data-gap="md" id="detail-section" hidden>
         <h3 is="e-h">Copies in this project</h3>
         <div id="detail"></div>
       </section>
 
-      <section class="card" is="e-stack" data-gap="md" id="matrix-section" hidden>
+      <section data-card is="e-stack" data-gap="md" id="matrix-section" hidden>
         <div is="e-row" data-gap="sm" data-align-items="center" data-keep-flex-direction-row-in-mobile>
           <h3 is="e-h">All projects</h3>
           <div is="e-spacer"></div>
-          <button class="ghost" onclick="selectOutdated()">Select all outdated</button>
+          <button data-ghost onclick="selectOutdated()">Select all outdated</button>
           <button data-primary onclick="updateSelected()">Update selected</button>
         </div>
-        <div id="matrix"><p class="muted small">Comparing…</p></div>
-        <p class="small muted">"edited" copies are never selected automatically: copy them back to the checkout first, or update knowing the edits are lost. Commit each project before updating, so the change can be reviewed and reverted with git.</p>
+        <div id="matrix"><p data-color="muted" data-font-size="sm">Comparing…</p></div>
+        <p data-font-size="sm" data-color="muted">"edited" copies are never selected automatically: copy them back to the checkout first, or update knowing the edits are lost. Commit each project before updating, so the change can be reviewed and reverted with git.</p>
       </section>
     </div>
   </main>
@@ -91,23 +91,23 @@
       'no-source': ['todo', 'no source']
     }
     const kind = () => document.querySelector('#source-kind').value
-    const pill = (status, extra = '') => `<span class="pill" data-status="${(STATUS[status] || ['todo'])[0]}">${(STATUS[status] || [status, status])[1]}${extra}</span>`
+    const pill = (status, extra = '') => `<span data-pill data-status="${(STATUS[status] || ['todo'])[0]}">${(STATUS[status] || [status, status])[1]}${extra}</span>`
 
     async function loadSources() {
       const sources = await apiOrToast('GET', '/api/libraries/sources')
       if (!sources) return
       document.querySelector('#sources').innerHTML = `
-        <table class="data">
+        <table data-table>
           <thead><tr><th>Library</th><th>Local checkout</th><th>Commit</th><th>Upstream</th></tr></thead>
           <tbody>${sources.map(s => `
             <tr>
               <td><strong>${h(s.name)}</strong></td>
-              <td class="mono small">${h(s.displayPath)}${s.exists ? '' : ' <span class="pill" data-status="failed">not found</span>'}</td>
-              <td class="small">${s.exists ? `<span class="mono">${h((s.sha || '').slice(0, 7))}</span> ${h(s.branch || '')} · ${h(s.subject || '')} <span class="muted">${s.date ? timeAgo(s.date) : ''}</span>${s.dirty ? ' <span class="pill" data-status="partial">uncommitted changes</span>' : ''}` : '-'}</td>
-              <td class="small">${h(s.origin || 'no remote')}${s.ahead ? ` · <span class="pill" data-status="partial">${s.ahead} not pushed</span>` : ''}${s.behind ? ` · <span class="pill" data-status="partial">${s.behind} to pull</span>` : ''}${s.ahead === 0 && s.behind === 0 ? ' · in sync' : ''}</td>
+              <td data-mono data-font-size="sm">${h(s.displayPath)}${s.exists ? '' : ' <span data-pill data-status="failed">not found</span>'}</td>
+              <td data-font-size="sm">${s.exists ? `<span data-mono>${h((s.sha || '').slice(0, 7))}</span> ${h(s.branch || '')} · ${h(s.subject || '')} <span data-color="muted">${s.date ? timeAgo(s.date) : ''}</span>${s.dirty ? ' <span data-pill data-status="partial">uncommitted changes</span>' : ''}` : '-'}</td>
+              <td data-font-size="sm">${h(s.origin || 'no remote')}${s.ahead ? ` · <span data-pill data-status="partial">${s.ahead} not pushed</span>` : ''}${s.behind ? ` · <span data-pill data-status="partial">${s.behind} to pull</span>` : ''}${s.ahead === 0 && s.behind === 0 ? ' · in sync' : ''}</td>
             </tr>`).join('')}</tbody>
         </table>
-        <p class="small muted">Paths can be changed in <a href="/html/settings.html">Settings</a>. A checkout with uncommitted changes is copied as it is and recorded as <code>&lt;sha&gt;+uncommitted</code>.</p>`
+        <p data-font-size="sm" data-color="muted">Paths can be changed in <a href="/html/settings.html">Settings</a>. A checkout with uncommitted changes is copied as it is and recorded as <code>&lt;sha&gt;+uncommitted</code>.</p>`
     }
 
     async function fetchSources() {
@@ -127,7 +127,7 @@
     /* ── One project ─────────────────────────────────────────── */
     async function loadDetail() {
       const target = document.querySelector('#detail')
-      target.innerHTML = '<p class="muted small">Comparing…</p>'
+      target.innerHTML = '<p data-color="muted" data-font-size="sm">Comparing…</p>'
       const r = await apiOrToast('GET', `/api/projects/${projectParam}/libraries?source=${kind()}`)
       if (!r) return
       document.querySelector('#page-title').textContent = `Libraries · ${r.project.name}`
@@ -136,7 +136,7 @@
       back.hidden = r.project.id === 0
       back.href = `/html/project/libraries.html?id=${r.project.id}`
       if (r.libraries.length === 0) {
-        target.innerHTML = '<p class="muted">No vendored libraries found (looked for nodes/cluster.js, js/ehtml/main.js, js/e-ui/e-dialog.js, js/e-dev/loader.js).</p>'
+        target.innerHTML = '<p data-color="muted">No vendored libraries found (looked for nodes/cluster.js, js/ehtml/main.js, js/e-ui/e-dialog.js, js/e-dev/loader.js).</p>'
         return
       }
       target.innerHTML = r.libraries.map(l => {
@@ -148,19 +148,19 @@
         const edited = l.edited && l.edited.count ? [...l.edited.changed, ...l.edited.removed.map(f => f + ' (added in project)'), ...l.edited.added.map(f => f + ' (deleted in project)')] : []
         const canUpdate = l.status !== 'up-to-date' && l.status !== 'no-source'
         return `
-          <div class="card tight" is="e-stack" data-gap="sm">
+          <div data-card="tight" is="e-stack" data-gap="sm">
             <div is="e-row" data-gap="sm" data-align-items="center" data-keep-flex-direction-row-in-mobile style="flex-wrap: wrap">
               <strong>${h(l.name)}</strong>
-              <span class="mono small">${h(l.path)}</span>
+              <span data-mono data-font-size="sm">${h(l.path)}</span>
               ${pill(l.status, l.diff && l.diff.count ? ` · ${l.diff.count} file${l.diff.count === 1 ? '' : 's'}` : '')}
-              ${l.uncommittedInProject ? '<span class="pill" data-status="partial">uncommitted in project</span>' : ''}
+              ${l.uncommittedInProject ? '<span data-pill data-status="partial">uncommitted in project</span>' : ''}
               <div is="e-spacer"></div>
-              ${l.status === 'modified' || l.status === 'differs' ? `<button class="ghost" onclick="reverseLib('${l.lib}', '${h(l.path)}')">Copy back to checkout</button>` : ''}
+              ${l.status === 'modified' || l.status === 'differs' ? `<button data-ghost onclick="reverseLib('${l.lib}', '${h(l.path)}')">Copy back to checkout</button>` : ''}
               ${canUpdate ? `<button data-primary onclick="updateLib('${l.lib}', '${h(l.path)}', '${l.status}', ${l.uncommittedInProject})">Update from ${kind()}</button>` : ''}
             </div>
-            <div class="small muted">${l.lock ? `Locked: ${h(l.lock.source)} @ <span class="mono">${h((l.lock.sha || '?').slice(0, 7))}${/uncommitted/.test(l.lock.sha || '') ? '+uncommitted' : ''}</span>, ${h(new Date(l.lock.updatedAt).toLocaleDateString())}` : 'No vendor.lock.json entry'} · Source: <span class="mono">${h((l.source.sha || '').slice(0, 7))}</span>${l.mappings && l.mappings.length > 1 ? ` · also ${l.mappings.slice(1).map(m => `<span class="mono">${h(m.dst)}</span>`).join(', ')}` : ''}</div>
-            ${edited.length ? `<div class="notice warn small">Edited in the project since the locked commit (an update would overwrite these): <span class="mono">${edited.map(h).join(', ')}</span></div>` : ''}
-            ${files.length ? `<details><summary class="small">Files that differ from the source (${files.length})</summary><pre class="job-log" style="height:auto;max-height:18rem">${files.map(([s, f]) => `${s} ${h(f)}`).join('\n')}</pre><p class="small muted">~ changed · + new in the source · − only in the project (removed by an update)</p></details>` : ''}
+            <div data-font-size="sm" data-color="muted">${l.lock ? `Locked: ${h(l.lock.source)} @ <span data-mono>${h((l.lock.sha || '?').slice(0, 7))}${/uncommitted/.test(l.lock.sha || '') ? '+uncommitted' : ''}</span>, ${h(new Date(l.lock.updatedAt).toLocaleDateString())}` : 'No vendor.lock.json entry'} · Source: <span data-mono>${h((l.source.sha || '').slice(0, 7))}</span>${l.mappings && l.mappings.length > 1 ? ` · also ${l.mappings.slice(1).map(m => `<span data-mono>${h(m.dst)}</span>`).join(', ')}` : ''}</div>
+            ${edited.length ? `<div data-notice="warn" data-font-size="sm">Edited in the project since the locked commit (an update would overwrite these): <span data-mono>${edited.map(h).join(', ')}</span></div>` : ''}
+            ${files.length ? `<details><summary data-font-size="sm">Files that differ from the source (${files.length})</summary><pre data-job-log style="height:auto;max-height:18rem">${files.map(([s, f]) => `${s} ${h(f)}`).join('\n')}</pre><p data-font-size="sm" data-color="muted">~ changed · + new in the source · − only in the project (removed by an update)</p></details>` : ''}
           </div>`
       }).join('')
     }
@@ -185,18 +185,18 @@
       if (!rows) return
       matrixRows = rows
       document.querySelector('#matrix').innerHTML = `
-        <table class="data">
+        <table data-table>
           <thead><tr><th>Project</th>${LIB_ORDER.map(l => `<th>${{ nodes: 'nodes', ehtml: 'EHTML', eui: 'e-ui', 'e-dev': 'e-dev' }[l]}</th>`).join('')}</tr></thead>
           <tbody>${rows.map(p => `
             <tr>
-              <td><a href="/html/libraries.html?project=${p.id}">${h(p.name)}</a><div class="mono small muted">${h(p.path)}</div>${p.error ? `<div class="small">${h(p.error)}</div>` : ''}</td>
+              <td><a href="/html/libraries.html?project=${p.id}">${h(p.name)}</a><div data-mono data-font-size="sm" data-color="muted">${h(p.path)}</div>${p.error ? `<div data-font-size="sm">${h(p.error)}</div>` : ''}</td>
               ${LIB_ORDER.map(lib => {
                 const copies = p.libraries.filter(l => l.lib === lib)
-                if (copies.length === 0) return '<td class="muted small">-</td>'
+                if (copies.length === 0) return '<td data-color="muted" data-font-size="sm">-</td>'
                 return `<td>${copies.map(c => `
-                  <label class="small" style="display:flex; gap:.35rem; align-items:center; margin-bottom:.25rem" title="${h(c.path)}">
+                  <label data-font-size="sm" style="display:flex; gap:.35rem; align-items:center; margin-bottom:.25rem" title="${h(c.path)}">
                     ${['up-to-date', 'no-source'].includes(c.status) ? '<span style="width:13px"></span>' : `<input type="checkbox" data-project="${p.id}" data-lib="${lib}" data-path="${h(c.path)}" data-status="${c.status}">`}
-                    ${pill(c.status, c.diffCount ? ` · ${c.diffCount}` : '')}${copies.length > 1 ? ` <span class="mono muted">${h(c.path.split('/')[0])}</span>` : ''}
+                    ${pill(c.status, c.diffCount ? ` · ${c.diffCount}` : '')}${copies.length > 1 ? ` <span data-mono data-color="muted">${h(c.path.split('/')[0])}</span>` : ''}
                   </label>`).join('')}</td>`
               }).join('')}
             </tr>`).join('')}</tbody>

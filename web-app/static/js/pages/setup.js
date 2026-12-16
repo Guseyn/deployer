@@ -40,13 +40,13 @@ function renderChecklist() {
   document.querySelector('[data-progress-text]').textContent = `${c.done} of ${c.total} done`
   document.querySelector('[data-progress-bar]').style.width = `${c.percent}%`
   document.querySelector('[data-checklist]').innerHTML = c.items.map(item => `
-    <button class="check-row" data-status="${item.status}" onclick="openItem('${item.key}')">
-      <span class="num">${item.status === 'done' ? '✓' : item.number}</span>
-      <span class="text">
-        <span class="title">${h(item.title)}</span>
-        <span class="summary">${h(item.summary)}</span>
+    <button data-check-row data-status="${item.status}" onclick="openItem('${item.key}')">
+      <span data-num>${item.status === 'done' ? '✓' : item.number}</span>
+      <span data-elm="text">
+        <span data-elm="title">${h(item.title)}</span>
+        <span data-elm="summary">${h(item.summary)}</span>
       </span>
-      <span class="state">${h(itemState(item))}</span>
+      <span data-elm="state">${h(itemState(item))}</span>
     </button>`).join('')
 }
 
@@ -79,8 +79,8 @@ function renderMark(key) {
   const item = itemOf(key)
   const box = dlg(key).querySelector('[data-mark]')
   box.innerHTML = item.status === 'done'
-    ? `<span class="pill" data-status="done">done</span><span class="muted">${h(itemState(item))}</span><button class="ghost" onclick="markItem('${key}', 'todo')">Mark as not done</button>`
-    : `<span class="muted">Did this another way?</span><button class="ghost" onclick="markItem('${key}', 'done')">Mark as done</button>`
+    ? `<span data-pill data-status="done">done</span><span data-color="muted">${h(itemState(item))}</span><button data-ghost onclick="markItem('${key}', 'todo')">Mark as not done</button>`
+    : `<span data-color="muted">Did this another way?</span><button data-ghost onclick="markItem('${key}', 'done')">Mark as done</button>`
 }
 
 function openItem(key) {
@@ -136,7 +136,7 @@ function testDroplet(button) {
       const result = await api('POST', `/api/envs/${Shell.env.id}/setup/droplet/test`, { ip })
       await succeed('droplet', `${result.ip} answers SSH (${result.banner})`)
     } catch (error) {
-      setResult('droplet', `<div class="notice error">${h(error.message)}. A new droplet needs a minute or two to boot.</div>`)
+      setResult('droplet', `<div data-notice="error">${h(error.message)}. A new droplet needs a minute or two to boot.</div>`)
       showErrorToast(error.message)
     }
   })
@@ -168,11 +168,11 @@ function generateScripts(button) {
 
 /* ── 2. Domain ───────────────────────────────────────────────────── */
 function dnsLinesHtml(lines) {
-  return `<div class="check-lines">${lines.map(l => `
+  return `<div data-check-lines>${lines.map(l => `
     <div>
-      <span class="${l.ok ? 'ok' : 'bad'}">${l.ok ? '✓' : '✗'}</span>
+      <span data-elm="${l.ok ? 'ok' : 'bad'}">${l.ok ? '✓' : '✗'}</span>
       <span>${h(l.label)}</span>
-      <span class="detail">now: ${h(l.actual)}${l.ok ? '' : ` · expected: ${h(l.expected)}`}</span>
+      <span data-elm="detail">now: ${h(l.actual)}${l.ok ? '' : ` · expected: ${h(l.expected)}`}</span>
     </div>`).join('')}</div>`
 }
 
@@ -258,7 +258,7 @@ function testSsh(button) {
       const result = await api('POST', `/api/envs/${Shell.env.id}/setup/ssh/test`)
       await succeed('ssh', `Key login works${result.system ? ` (${result.system})` : ''}`)
     } catch (error) {
-      setResult('ssh', `<div class="notice error">${h(error.message)}</div>`)
+      setResult('ssh', `<div data-notice="error">${h(error.message)}</div>`)
       showErrorToast(error.message)
     }
   })
@@ -277,10 +277,10 @@ function renderGitKey() {
   link.href = repo ? `https://github.com/${repo}/settings/keys/new` : 'https://github.com'
   dlg('git').querySelector('[data-gh-add]').hidden = !data.pubkey
   dlg('git').querySelector('[data-pubkey]').innerHTML = data.pubkey
-    ? `<div class="notice ${data.needsKey ? 'warn' : 'ok'}" style="display:flex;flex-direction:column;gap:6px">
+    ? `<div data-notice="${data.needsKey ? 'warn' : 'ok'}" style="display:flex;flex-direction:column;gap:6px">
         <b>${data.needsKey ? 'GitHub doesn\'t accept this key yet: add it as a deploy key' : 'Server deploy key'}</b>
-        <code class="copy" onclick="copyText(this.textContent)" title="Click to copy" style="overflow-wrap:anywhere">${h(data.pubkey)}</code>
-        ${data.checkout ? `<span class="small">Checkout: ${h(data.checkout)}</span>` : ''}
+        <code data-copy onclick="copyText(this.textContent)" title="Click to copy" style="overflow-wrap:anywhere">${h(data.pubkey)}</code>
+        ${data.checkout ? `<span data-font-size="sm">Checkout: ${h(data.checkout)}</span>` : ''}
       </div>`
     : ''
 }
@@ -349,7 +349,7 @@ function checkApp(button) {
     if (result.ok) {
       await succeed('run', `${result.target} answers (${result.cert.status} certificate)`)
     } else {
-      setResult('run', `<div class="notice error">${h(result.target)} doesn't answer on 443: ${h(result.cert.error || 'unreachable')}</div>`)
+      setResult('run', `<div data-notice="error">${h(result.target)} doesn't answer on 443: ${h(result.cert.error || 'unreachable')}</div>`)
       showErrorToast(`${result.target} doesn't answer yet`)
     }
   })
@@ -373,7 +373,7 @@ function checkCertificateNow(button) {
     if (result.ok) {
       await succeed('certificate', `Trusted certificate (${c.issuer || 'issuer unknown'}, ${c.daysLeft} days left)`)
     } else {
-      setResult('certificate', `<div class="notice error">${h(setupEnv.domain)}: ${h(c.status)}${c.error ? ` · ${h(c.error)}` : ''}${c.authorizationError ? ` · ${h(c.authorizationError)}` : ''}</div>`)
+      setResult('certificate', `<div data-notice="error">${h(setupEnv.domain)}: ${h(c.status)}${c.error ? ` · ${h(c.error)}` : ''}${c.authorizationError ? ` · ${h(c.authorizationError)}` : ''}</div>`)
       showErrorToast(`Certificate: ${c.status}`)
     }
   })
@@ -398,8 +398,8 @@ function openServerDetails() {
   const dialog = document.querySelector('#dlg-details')
   fillCommon(dialog)
   dialog.querySelector('[data-details-fields]').innerHTML = DETAIL_FIELDS.map(([key, label, placeholder]) => `
-    <label class="field">${h(label)}
-      <input class="input" data-detail="${key}" value="${h(setupEnv[key] || '')}" placeholder="${h(setupEnv[placeholder] || placeholder)}" autocomplete="off">
+    <label data-form-field>${h(label)}
+      <input data-input data-detail="${key}" value="${h(setupEnv[key] || '')}" placeholder="${h(setupEnv[placeholder] || placeholder)}" autocomplete="off">
     </label>`).join('')
   dialog.showModal()
 }

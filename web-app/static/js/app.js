@@ -196,11 +196,11 @@ function injectChrome() {
       <div is="e-stack" data-gap="md" data-padding="lg">
         <div is="e-row" data-gap="md" data-align-items="center" data-keep-flex-direction-row-in-mobile>
           <h3 is="e-h" data-job-title>Job</h3>
-          <span class="job-state" data-job-state data-state="running">running…</span>
+          <span data-job-state data-state="running">running…</span>
           <div is="e-spacer"></div>
           <button data-job-cancel data-primary data-fill="danger">Stop</button>
         </div>
-        <pre class="job-log" data-job-log></pre>
+        <pre data-job-log></pre>
       </div>
     </dialog>`
   document.body.insertAdjacentHTML('beforeend', html)

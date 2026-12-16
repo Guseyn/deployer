@@ -28,17 +28,17 @@
 <body>
   <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
     <div data-page="libraries" is="e-stack" data-gap="lg">
-      <div class="toolbar">
-        <p class="small muted grow" style="margin:0">nodes, EHTML, e-ui and e-dev are copied into each project. Files are compared without <code>?v=</code> suffixes; <code>vendor.lock.json</code> records the commit each copy came from, which tells "outdated" apart from "edited in the project". <a href="/html/libraries.html">All projects →</a></p>
-        <label class="small" style="display:flex;align-items:center;gap:6px">Update from
-          <select class="input" data-lib-source style="min-width:0;width:auto">
+      <div data-toolbar>
+        <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">nodes, EHTML, e-ui and e-dev are copied into each project. Files are compared without <code>?v=</code> suffixes; <code>vendor.lock.json</code> records the commit each copy came from, which tells "outdated" apart from "edited in the project". <a href="/html/libraries.html">All projects →</a></p>
+        <label data-font-size="sm" style="display:flex;align-items:center;gap:6px">Update from
+          <select data-input data-lib-source style="min-width:0;width:auto">
             <option value="local">local checkouts</option>
             <option value="github">GitHub (default branch)</option>
           </select>
         </label>
-        <button class="ghost" onclick="loadLibraries(this)">Compare again</button>
+        <button data-ghost onclick="loadLibraries(this)">Compare again</button>
       </div>
-      <div data-libraries><div class="card empty">Comparing…</div></div>
+      <div data-libraries><div data-card data-empty>Comparing…</div></div>
     </div>
   </template>
 </body>

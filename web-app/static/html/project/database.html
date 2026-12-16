@@ -29,21 +29,21 @@
 <body data-needs-env>
   <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
     <div data-page="database" is="e-stack" data-gap="lg">
-      <div class="card" is="e-stack" data-gap="md">
-        <div class="toolbar">
-          <h3 is="e-h" class="grow">PostgreSQL</h3>
-          <button class="ghost" onclick="document.querySelector('#dlg-db-howto').showModal()">How to set up</button>
+      <div data-card is="e-stack" data-gap="md">
+        <div data-toolbar>
+          <h3 is="e-h" data-flex-grow>PostgreSQL</h3>
+          <button data-ghost onclick="document.querySelector('#dlg-db-howto').showModal()">How to set up</button>
           <button data-primary onclick="openConnection()">Connection</button>
         </div>
-        <div data-db-info class="small muted">Loading…</div>
+        <div data-db-info data-font-size="sm" data-color="muted">Loading…</div>
       </div>
 
       <e-tabs>
         <e-tab data-title="Tables">
           <div is="e-stack" data-gap="md" style="padding-top: var(--e-spacing-lg)">
-            <div class="toolbar">
-              <p class="small muted grow" style="margin:0">Read-only. Opens an SSH tunnel through the droplet for each request.</p>
-              <button class="ghost" onclick="loadTables(this)">Load tables</button>
+            <div data-toolbar>
+              <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">Read-only. Opens an SSH tunnel through the droplet for each request.</p>
+              <button data-ghost onclick="loadTables(this)">Load tables</button>
             </div>
             <div data-tables></div>
             <div data-rows></div>
@@ -51,10 +51,10 @@
         </e-tab>
         <e-tab data-title="Migrations">
           <div is="e-stack" data-gap="md" style="padding-top: var(--e-spacing-lg)">
-            <div class="toolbar">
-              <p class="small muted grow" style="margin:0"><code>.sql</code> files in <code data-mig-dir>web-app/db/migrations</code>, applied in order, once each (recorded in the <code>migrations</code> table).</p>
-              <button class="ghost" onclick="initMigrations(this)">Init migration system</button>
-              <button class="ghost" onclick="loadMigrations(this)">Check status</button>
+            <div data-toolbar>
+              <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0"><code>.sql</code> files in <code data-mig-dir>web-app/db/migrations</code>, applied in order, once each (recorded in the <code>migrations</code> table).</p>
+              <button data-ghost onclick="initMigrations(this)">Init migration system</button>
+              <button data-ghost onclick="loadMigrations(this)">Check status</button>
             </div>
             <div data-migrations></div>
           </div>
@@ -62,9 +62,9 @@
       </e-tabs>
 
       <dialog is="e-dialog" id="dlg-db-howto" data-size="large" data-close-icon="/images/close-dark.svg">
-        <div class="dialog-body">
+        <div data-dialog-body>
           <h2 is="e-h">Set up a managed PostgreSQL database</h2>
-          <ol class="steps-list">
+          <ol data-steps-list>
             <li>Open <a href="https://cloud.digitalocean.com/databases/new" target="_blank" rel="noopener">DigitalOcean → Create → Databases</a>, choose <b>PostgreSQL</b> (latest version).</li>
             <li><b>Datacenter: the same region as the droplet</b>, so they share the private network (VPC).</li>
             <li>Pick a plan (the smallest Basic node is enough to start), name it, press <b>Create Database Cluster</b>. It takes a few minutes.</li>
@@ -73,25 +73,25 @@
             <li>Back on <b>Overview → Connection Details</b>: pick that database and user, the <b>VPC network</b> view (the private host, since the app runs on the droplet), and copy the <b>Connection string</b> (<code>postgresql://user:password@private-…:25060/db?sslmode=require</code>).</li>
             <li>Press <b>Download CA certificate</b> and paste its contents in the Connection dialog: the app can then verify it's talking to your database.</li>
           </ol>
-          <p class="small muted">Docs: <a href="https://docs.digitalocean.com/products/databases/postgresql/how-to/create/" target="_blank" rel="noopener">create a cluster</a> · <a href="https://docs.digitalocean.com/products/databases/postgresql/how-to/secure/" target="_blank" rel="noopener">trusted sources</a> · <a href="https://docs.digitalocean.com/products/databases/postgresql/how-to/connect/" target="_blank" rel="noopener">connect</a>.</p>
-          <div class="actions"><button data-primary onclick="document.querySelector('#dlg-db-howto').close(); openConnection()">Paste the connection string</button></div>
+          <p data-font-size="sm" data-color="muted">Docs: <a href="https://docs.digitalocean.com/products/databases/postgresql/how-to/create/" target="_blank" rel="noopener">create a cluster</a> · <a href="https://docs.digitalocean.com/products/databases/postgresql/how-to/secure/" target="_blank" rel="noopener">trusted sources</a> · <a href="https://docs.digitalocean.com/products/databases/postgresql/how-to/connect/" target="_blank" rel="noopener">connect</a>.</p>
+          <div data-actions><button data-primary onclick="document.querySelector('#dlg-db-howto').close(); openConnection()">Paste the connection string</button></div>
         </div>
       </dialog>
 
       <dialog is="e-dialog" id="dlg-db-conn" data-size="large" data-close-icon="/images/close-dark.svg">
-        <div class="dialog-body">
+        <div data-dialog-body>
           <h2 is="e-h">Connection · <span data-env-name></span></h2>
-          <label class="field">Connection string
-            <input class="input" data-conn="url" type="password" placeholder="postgresql://user:password@host:25060/db?sslmode=require" autocomplete="off" spellcheck="false">
+          <label data-form-field>Connection string
+            <input data-input data-conn="url" type="password" placeholder="postgresql://user:password@host:25060/db?sslmode=require" autocomplete="off" spellcheck="false">
           </label>
-          <label class="field">CA certificate (optional, recommended)
-            <textarea class="input code" data-conn="ca" style="min-height:8rem" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false"></textarea>
+          <label data-form-field>CA certificate (optional, recommended)
+            <textarea data-input="code" data-conn="ca" style="min-height:8rem" placeholder="-----BEGIN CERTIFICATE-----" spellcheck="false"></textarea>
           </label>
-          <p class="small muted">Saved only into the env file <code data-env-file></code> (git-ignored) as its <code>db</code> block, plus the CA as <code>ssl/db-ca-certificate.crt</code>. The deployer's own database never stores the password.</p>
-          <div class="actions">
-            <button class="ghost" onclick="testConnection(this)">Test connection</button>
+          <p data-font-size="sm" data-color="muted">Saved only into the env file <code data-env-file></code> (git-ignored) as its <code>db</code> block, plus the CA as <code>ssl/db-ca-certificate.crt</code>. The deployer's own database never stores the password.</p>
+          <div data-actions>
+            <button data-ghost onclick="testConnection(this)">Test connection</button>
             <button data-primary onclick="saveConnection(this)">Save to env file</button>
-            <button class="ghost" onclick="testSaved(this)">Test saved settings</button>
+            <button data-ghost onclick="testSaved(this)">Test saved settings</button>
           </div>
           <div data-conn-result></div>
         </div>

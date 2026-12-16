@@ -29,8 +29,8 @@
   </script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/"><img src="/images/favicon.svg" width="22" height="22" alt="">Deployer</a>
+  <header data-topbar>
+    <a data-elm="brand" href="/" aria-label="Deployer: all projects"><span data-elm="prompt">&gt;</span><span data-elm="word">deployer</span><span data-elm="cursor">_</span></a>
     <nav>
       <a href="/" aria-current="page">Projects</a>
       <a href="/html/libraries.html">Libraries</a>
@@ -38,12 +38,12 @@
     </nav>
   </header>
 
-  <main class="page">
+  <main data-page-body>
     <div is="e-stack" data-gap="xl">
-      <div class="toolbar">
-        <div is="e-stack" data-gap="xs" class="grow">
+      <div data-toolbar>
+        <div is="e-stack" data-gap="xs" data-flex-grow>
           <h1 is="e-h" data-font-family="typography">Projects</h1>
-          <p is="e-p" class="muted">Each project is a folder with a package.json (a repository, or an app inside one). Open one to set up its servers.</p>
+          <p is="e-p" data-color="muted">Each project is a folder with a package.json (a repository, or an app inside one). Open one to set up its servers.</p>
         </div>
         <button data-primary onclick="addProjectWithFinder(this)">Add project</button>
       </div>
@@ -62,33 +62,33 @@
 
       <template is="e-reusable" id="projects-template" data-object-name="projects" data-insert-into="#projects">
         <template is="e-if" data-condition-to-display="${projects.length === 0}">
-          <div class="card empty" is="e-stack" data-gap="md">
+          <div data-card data-empty is="e-stack" data-gap="md">
             <h3 is="e-h">No projects yet</h3>
             <p is="e-p">Pick a project folder in Finder. Projects that already run somewhere are recognised: their env files, compose files and remote-&lt;env&gt;-*.sh scripts fill in the setup.</p>
-            <div class="actions" style="justify-content:center">
+            <div data-actions style="justify-content:center">
               <button data-primary onclick="addProjectWithFinder(this)">Add project</button>
-              <button class="ghost" onclick="openTypedPath()">Type a path instead</button>
+              <button data-ghost onclick="openTypedPath()">Type a path instead</button>
             </div>
           </div>
         </template>
-        <div class="grid-cards">
+        <div data-grid-cards>
           <template is="e-for-each" data-list-to-iterate="${projects}" data-item-name="project">
-            <a class="card" href="${'/html/project/setup.html?id=' + project.id}">
+            <a data-card href="${'/html/project/setup.html?id=' + project.id}">
               <div is="e-stack" data-gap="sm">
-                <div class="toolbar">
-                  <h3 is="e-h" class="grow" data-text="${project.name}"></h3>
+                <div data-toolbar>
+                  <h3 is="e-h" data-flex-grow data-text="${project.name}"></h3>
                   <template is="e-if" data-condition-to-display="${!project.isNodesApp}">
-                    <span class="pill" data-status="warn">not a nodes app</span>
+                    <span data-pill data-status="warn">not a nodes app</span>
                   </template>
                 </div>
-                <span class="mono muted" data-text="${project.displayPath}"></span>
-                <span class="small muted" data-text="${(project.repoUrl || 'no git remote') + (project.branch ? ' · ' + project.branch : '')}"></span>
-                <div class="chips">
+                <span data-mono data-color="muted" data-text="${project.displayPath}"></span>
+                <span data-font-size="sm" data-color="muted" data-text="${(project.repoUrl || 'no git remote') + (project.branch ? ' · ' + project.branch : '')}"></span>
+                <div data-chips>
                   <template is="e-if" data-condition-to-display="${project.environments.length === 0}">
-                    <span class="pill" data-status="todo">no environments yet</span>
+                    <span data-pill data-status="todo">no environments yet</span>
                   </template>
                   <template is="e-for-each" data-list-to-iterate="${project.environments}" data-item-name="env">
-                    <span class="pill"
+                    <span data-pill
                       data-status="${env.done === env.total ? 'done' : env.done > 0 ? 'partial' : 'todo'}"
                       data-text="${env.name + (env.domain ? ' · ' + env.domain : '') + ' · ' + env.done + '/' + env.total}"></span>
                   </template>
@@ -99,18 +99,18 @@
         </div>
       </template>
       <div id="projects"></div>
-      <p class="small muted">Can't use Finder (or it opened behind the browser)? <a href="#" onclick="event.preventDefault(); openTypedPath()">Type the folder path</a>.</p>
+      <p data-font-size="sm" data-color="muted">Can't use Finder (or it opened behind the browser)? <a href="#" onclick="event.preventDefault(); openTypedPath()">Type the folder path</a>.</p>
     </div>
   </main>
 
   <dialog id="typed-path-dialog" is="e-dialog" data-close-icon="/images/close-dark.svg">
-    <div class="dialog-body">
+    <div data-dialog-body>
       <h2 is="e-h">Add project</h2>
-      <p is="e-p" class="muted small">The folder with the app's package.json. It can be a folder inside a repository (like ~/my-projects/MuSemantiQ/docs).</p>
-      <label class="field">Folder
-        <input class="input" id="typed-path" placeholder="~/my-projects/my-app" autocomplete="off">
+      <p is="e-p" data-color="muted" data-font-size="sm">The folder with the app's package.json. It can be a folder inside a repository (like ~/my-projects/MuSemantiQ/docs).</p>
+      <label data-form-field>Folder
+        <input data-input id="typed-path" placeholder="~/my-projects/my-app" autocomplete="off">
       </label>
-      <div class="actions"><button data-primary onclick="addTypedPath(this)">Add</button></div>
+      <div data-actions><button data-primary onclick="addTypedPath(this)">Add</button></div>
     </div>
   </dialog>
 

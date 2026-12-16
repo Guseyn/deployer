@@ -32,9 +32,9 @@
       <e-tabs>
         <e-tab data-title="Commands">
           <div is="e-stack" data-gap="lg" style="padding-top: var(--e-spacing-lg)">
-            <div class="toolbar">
-              <p class="small muted grow" style="margin:0">Scripts in the project, run here with a live log. Each one is a file you can also run from a terminal.</p>
-              <button class="ghost" onclick="generateDefaults(this)">Generate default scripts</button>
+            <div data-toolbar>
+              <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">Scripts in the project, run here with a live log. Each one is a file you can also run from a terminal.</p>
+              <button data-ghost onclick="generateDefaults(this)">Generate default scripts</button>
               <button data-primary onclick="openAddScript()">Add script</button>
             </div>
             <div data-scripts></div>
@@ -42,9 +42,9 @@
         </e-tab>
         <e-tab data-title="Runs">
           <div is="e-stack" data-gap="lg" style="padding-top: var(--e-spacing-lg)">
-            <div class="toolbar">
-              <p class="small muted grow" style="margin:0">Every run of a script from the deployer, newest first. Click one to read its log.</p>
-              <button class="ghost" onclick="loadRuns()">Refresh</button>
+            <div data-toolbar>
+              <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">Every run of a script from the deployer, newest first. Click one to read its log.</p>
+              <button data-ghost onclick="loadRuns()">Refresh</button>
             </div>
             <div data-runs></div>
           </div>
@@ -52,41 +52,41 @@
       </e-tabs>
 
       <dialog is="e-dialog" id="dlg-add-script" data-size="large" data-close-icon="/images/close-dark.svg">
-        <div class="dialog-body">
+        <div data-dialog-body>
           <h2 is="e-h">Add script</h2>
-          <p class="small muted">Any shell script inside the project. It runs with <code>bash</code> from the project folder (where package.json is), without a terminal: it must not wait for input.</p>
-          <div class="fields">
-            <label class="field" style="grid-column: 1 / -1">Script file
-              <input class="input" data-add="file" placeholder="remote-prod-backup.sh" autocomplete="off">
+          <p data-font-size="sm" data-color="muted">Any shell script inside the project. It runs with <code>bash</code> from the project folder (where package.json is), without a terminal: it must not wait for input.</p>
+          <div data-form-fields>
+            <label data-form-field style="grid-column: 1 / -1">Script file
+              <input data-input data-add="file" placeholder="remote-prod-backup.sh" autocomplete="off">
             </label>
-            <label class="field">Display name
-              <input class="input" data-add="displayName" placeholder="Back up the database" autocomplete="off">
+            <label data-form-field>Display name
+              <input data-input data-add="displayName" placeholder="Back up the database" autocomplete="off">
             </label>
-            <label class="field">Environment
-              <select class="input" data-add="envId"></select>
+            <label data-form-field>Environment
+              <select data-input data-add="envId"></select>
             </label>
           </div>
-          <div class="actions">
-            <button class="ghost" onclick="pickScriptFile(this)">Choose in Finder…</button>
+          <div data-actions>
+            <button data-ghost onclick="pickScriptFile(this)">Choose in Finder…</button>
             <button data-primary onclick="addScript(this)">Add</button>
           </div>
         </div>
       </dialog>
 
       <dialog is="e-dialog" id="dlg-rename" data-close-icon="/images/close-dark.svg">
-        <div class="dialog-body">
+        <div data-dialog-body>
           <h2 is="e-h">Rename</h2>
-          <label class="field">Display name
-            <input class="input" data-rename autocomplete="off">
+          <label data-form-field>Display name
+            <input data-input data-rename autocomplete="off">
           </label>
-          <div class="actions"><button data-primary data-rename-save>Save</button></div>
+          <div data-actions><button data-primary data-rename-save>Save</button></div>
         </div>
       </dialog>
 
       <dialog is="e-dialog" id="dlg-view" data-size="large" data-close-icon="/images/close-dark.svg">
-        <div class="dialog-body">
-          <h2 is="e-h" class="mono" data-view-file></h2>
-          <pre class="log-box" data-view-text style="height:60vh"></pre>
+        <div data-dialog-body>
+          <h2 is="e-h" data-mono data-view-file></h2>
+          <pre data-log-box data-view-text style="height:60vh"></pre>
         </div>
       </dialog>
     </div>

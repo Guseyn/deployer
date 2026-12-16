@@ -41,7 +41,7 @@ function diffHtml(diff) {
     const cls = line.startsWith('+') && !line.startsWith('+++') ? 'add'
       : line.startsWith('-') && !line.startsWith('---') ? 'del'
         : line.startsWith('@@') ? 'hunk' : ''
-    return cls ? `<span class="${cls}">${h(line)}</span>` : h(line)
+    return cls ? `<span data-elm="${cls}">${h(line)}</span>` : h(line)
   }).join('\n')
 }
 
@@ -116,15 +116,15 @@ function renderEnvBar() {
   if (!bar) return
   const needsEnv = document.body.hasAttribute('data-needs-env')
   const chips = Shell.envs.map(e => `
-    <button class="env-chip" aria-pressed="${Shell.env && Shell.env.id === e.id}" onclick="switchEnv(${e.id})" title="${h(e.envFile)}">
+    <button data-env-chip aria-pressed="${Shell.env && Shell.env.id === e.id}" onclick="switchEnv(${e.id})" title="${h(e.envFile)}">
       <span>${h(e.name)}</span>
-      ${e.domain ? `<span class="small muted">${h(e.domain)}</span>` : ''}
-      <span class="meter" title="Setup ${e.checklist.done}/${e.checklist.total}"><i style="width:${e.checklist.percent}%"></i></span>
+      ${e.domain ? `<span data-font-size="sm" data-color="muted">${h(e.domain)}</span>` : ''}
+      <span data-elm="meter" title="Setup ${e.checklist.done}/${e.checklist.total}"><i style="width:${e.checklist.percent}%"></i></span>
     </button>`).join('')
   bar.innerHTML = `
-    <span class="label">${needsEnv ? 'Environment' : 'Environments'}</span>
+    <span data-elm="label">${needsEnv ? 'Environment' : 'Environments'}</span>
     ${chips}
-    <button class="env-chip add" onclick="openNewEnv()">+ Environment</button>`
+    <button data-env-chip="add" onclick="openNewEnv()">+ Environment</button>`
 }
 
 async function switchEnv(envId) {
@@ -139,12 +139,12 @@ async function startPage() {
   const root = Shell.root
   if (document.body.hasAttribute('data-needs-env') && !Shell.env) {
     root.innerHTML = `
-      <div class="card empty" is="e-stack" data-gap="md">
+      <div data-card data-empty is="e-stack" data-gap="md">
         <h3 is="e-h">No environments yet</h3>
         <p is="e-p">Add one (prod, preprod…) to set up a server for it. If the project already runs somewhere, <b>Check Project</b> finds its env files, compose files and remote scripts.</p>
-        <div class="actions" style="justify-content:center">
+        <div data-actions style="justify-content:center">
           <button data-primary onclick="openNewEnv()">+ Environment</button>
-          <button class="ghost" onclick="checkProject(this)">Check Project</button>
+          <button data-ghost onclick="checkProject(this)">Check Project</button>
         </div>
       </div>`
     return
@@ -181,7 +181,7 @@ async function bootShell() {
   try {
     await loadProject()
   } catch (error) {
-    Shell.root.innerHTML = `<div class="notice error">${h(error.message)} · <a href="/">All projects</a></div>`
+    Shell.root.innerHTML = `<div data-notice="error">${h(error.message)} · <a href="/">All projects</a></div>`
     return
   }
   await startPage()
@@ -270,8 +270,8 @@ async function previewNewEnv() {
   const plan = await apiOrToast('POST', `/api/projects/${urlParams.id}/envs/plan`, { name, file })
   if (!plan) return null
   box.innerHTML = `
-    ${plan.warnings.map(w => `<div class="notice warn">${h(w)}</div>`).join('')}
-    <div class="changes">${plan.files.map(f => changeHtml(f, { checkbox: false, open: true })).join('')}</div>`
+    ${plan.warnings.map(w => `<div data-notice="warn">${h(w)}</div>`).join('')}
+    <div data-changes>${plan.files.map(f => changeHtml(f, { checkbox: false, open: true })).join('')}</div>`
   return plan
 }
 
@@ -315,14 +315,14 @@ function changeHtml(f, { checkbox = true, open = false } = {}) {
   const [pill, label] = STATUS_LABEL[f.status] || ['todo', f.status]
   const canWrite = f.status === 'new' || f.status === 'changed' || f.status === 'yours'
   return `
-    <details class="change" ${open ? 'open' : ''}>
+    <details data-change ${open ? 'open' : ''}>
       <summary>
         ${checkbox ? `<input type="checkbox" data-path="${h(f.path)}" ${f.selected && canWrite ? 'checked' : ''} ${canWrite ? '' : 'disabled'} onclick="event.stopPropagation()">` : ''}
-        <span class="path">${h(f.path)}</span>
-        <span class="pill" data-status="${pill}">${h(label)}</span>
-        ${f.why ? `<span class="why">${h(f.why)}</span>` : ''}
+        <span data-elm="path">${h(f.path)}</span>
+        <span data-pill data-status="${pill}">${h(label)}</span>
+        ${f.why ? `<span data-elm="why">${h(f.why)}</span>` : ''}
       </summary>
-      ${f.diff ? `<pre class="diff">${diffHtml(f.diff)}</pre>` : (f.content && f.status === 'new' ? `<pre class="diff">${diffHtml(f.content.split('\n').map(l => '+' + l).join('\n'))}</pre>` : '')}
+      ${f.diff ? `<pre data-diff>${diffHtml(f.diff)}</pre>` : (f.content && f.status === 'new' ? `<pre data-diff>${diffHtml(f.content.split('\n').map(l => '+' + l).join('\n'))}</pre>` : '')}
     </details>`
 }
 
@@ -334,10 +334,10 @@ function reviewChanges({ title, intro, files, notes = [], confirmText = 'Write s
   const dialog = document.querySelector('#review-dialog')
   dialog.querySelector('[data-review-title]').textContent = title || 'Review changes'
   dialog.querySelector('[data-review-intro]').textContent = intro || 'Nothing is written until you confirm. Unchecked files stay as they are.'
-  dialog.querySelector('[data-review-notes]').innerHTML = notes.map(n => `<div class="notice">${h(n)}</div>`).join('')
+  dialog.querySelector('[data-review-notes]').innerHTML = notes.map(n => `<div data-notice>${h(n)}</div>`).join('')
   dialog.querySelector('[data-review-files]').innerHTML = files.length
     ? files.map(f => changeHtml(f, { open: files.length <= 2 && f.status !== 'same' })).join('')
-    : '<div class="notice ok">Nothing to change.</div>'
+    : '<div data-notice="ok">Nothing to change.</div>'
   const writable = files.some(f => f.status === 'new' || f.status === 'changed' || f.status === 'yours')
   const confirm = dialog.querySelector('[data-review-confirm]')
   confirm.textContent = writable ? confirmText : 'Continue'
