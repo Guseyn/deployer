@@ -1,0 +1,10 @@
+<!-- The SEO page: a head line (domain) above the setup checklist, inside the project layout. -->
+<template data-layout="project/layout">
+<section data-screen data-needs-env>
+  <div data-heading>
+    <h1 data-title>SEO</h1>
+    <span data-muted data-text="${env.domain ? 'https://' + env.domain + ' · ' + env.name : env.name + ': no domain yet (Setup → step 2)'}"></span>
+  </div>
+  <term-slot></term-slot>
+</section>
+</template>

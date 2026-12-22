@@ -146,10 +146,27 @@
         </div>
       </dialog>
 
-      <!-- 5. Compose -->
+      <!-- 5. Docker -->
+      <dialog is="e-dialog" id="dlg-docker" data-size="large" data-close-icon="/images/close-dark.svg">
+        <div data-dialog-body>
+          <h2 is="e-h">5 · Docker on the server</h2>
+          <ol data-steps-list>
+            <li>Press <b>Check and install</b>: it logs in with the SSH key and checks <code>docker</code> and <code>docker compose</code>.</li>
+            <li>When they're missing (a plain Ubuntu droplet), it installs them with Docker's own script (<code>get.docker.com</code>). DigitalOcean's Docker image has them already.</li>
+            <li>It ends with the versions and whether the Docker daemon runs.</li>
+          </ol>
+          <div data-actions>
+            <button data-primary onclick="setupDocker(this)">Check and install</button>
+          </div>
+          <div data-result></div>
+          <div data-actions data-font-size="sm" data-mark></div>
+        </div>
+      </dialog>
+
+      <!-- 6. Compose -->
       <dialog is="e-dialog" id="dlg-compose" data-size="large" data-close-icon="/images/close-dark.svg">
         <div data-dialog-body>
-          <h2 is="e-h">5 · Docker compose files</h2>
+          <h2 is="e-h">6 · Docker compose files</h2>
           <ol data-steps-list>
             <li><b>Generate</b> writes, after you review them: <code>docker-compose.<span data-env-name></span>.app.yml</code> (the app container), <code>docker-compose.<span data-env-name></span>.certbot.yml</code> + <code>certbot-entry.sh</code> (certificates), and a <code>Dockerfile</code> and npm scripts only when they're missing.</li>
             <li>Files you already have are compared, never replaced without showing the diff.</li>
@@ -163,13 +180,13 @@
         </div>
       </dialog>
 
-      <!-- 6. First run -->
+      <!-- 7. First run -->
       <dialog is="e-dialog" id="dlg-run" data-size="large" data-close-icon="/images/close-dark.svg">
         <div data-dialog-body>
-          <h2 is="e-h">6 · First run</h2>
+          <h2 is="e-h">7 · First run</h2>
           <ol data-steps-list>
             <li>Push your latest commits first: the script uploads the env file, pulls the branch <code data-branch>main</code>, creates a temporary self-signed certificate if there's none yet, and runs <code>docker compose up --build -d</code>.</li>
-            <li>The app starts on the temporary certificate, so it can answer Let's Encrypt's check in step 7.</li>
+            <li>The app starts on the temporary certificate, so it can answer Let's Encrypt's check in step 8.</li>
           </ol>
           <div data-actions>
             <button data-primary onclick="runApp(this)">Build and run</button>
@@ -180,12 +197,12 @@
         </div>
       </dialog>
 
-      <!-- 7. Certificate -->
+      <!-- 8. Certificate -->
       <dialog is="e-dialog" id="dlg-certificate" data-size="large" data-close-icon="/images/close-dark.svg">
         <div data-dialog-body>
-          <h2 is="e-h">7 · Let's Encrypt certificate</h2>
+          <h2 is="e-h">8 · Let's Encrypt certificate</h2>
           <ol data-steps-list>
-            <li>The domain must already point to the droplet (step 2) and the app must be running (step 6).</li>
+            <li>The domain must already point to the droplet (step 2) and the app must be running (step 7).</li>
             <li>The script runs certbot for <code data-domain>example.com</code> and <code>www.<span data-domain-plain></span></code>, installs a daily renewal job (cron), and restarts the app on the new certificate.</li>
             <li><b>Wildcard</b> (<code>*.domain</code>) uses DigitalOcean DNS instead: it needs a DigitalOcean API token in <code>do.ini</code> on the server (<code>dns_digitalocean_token = …</code>, chmod 600). Most apps don't need it.</li>
           </ol>

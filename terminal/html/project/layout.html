@@ -1,0 +1,159 @@
+<!-- The pages of one project: sidebar, head, environment tabs, then the page (term-slot). -->
+<term-project>
+  <term-spinner>loading project…</term-spinner>
+  <template>
+    <div data-project-layout>
+      <nav data-sidebar data-arrow-region>
+        <b data-sidebar-name data-text="${project.name}"></b>
+        <a href="${projectUrl('setup')}" data-selected="${String(location.pathname === '/project/setup')}"><kbd>1</kbd> Setup</a>
+        <a href="${projectUrl('scripts')}" data-selected="${String(location.pathname === '/project/scripts')}"><kbd>2</kbd> Remote scripts</a>
+        <a href="${projectUrl('logs')}" data-selected="${String(location.pathname === '/project/logs')}"><kbd>3</kbd> Logs</a>
+        <a href="${projectUrl('database')}" data-selected="${String(location.pathname === '/project/database')}"><kbd>4</kbd> Database</a>
+        <a href="${projectUrl('processes')}" data-selected="${String(location.pathname === '/project/processes')}"><kbd>5</kbd> Processes</a>
+        <a href="${projectUrl('certificate')}" data-selected="${String(location.pathname === '/project/certificate')}"><kbd>6</kbd> Certificate</a>
+        <a href="${projectUrl('seo')}" data-selected="${String(location.pathname.startsWith('/project/seo'))}"><kbd>7</kbd> SEO</a>
+        <a href="${projectUrl('libraries')}" data-selected="${String(location.pathname === '/project/libraries')}"><kbd>8</kbd> Libraries</a>
+        <kbd is="e-kbd" data-action="section(1)" hidden>1</kbd>
+        <kbd is="e-kbd" data-action="section(2)" hidden>2</kbd>
+        <kbd is="e-kbd" data-action="section(3)" hidden>3</kbd>
+        <kbd is="e-kbd" data-action="section(4)" hidden>4</kbd>
+        <kbd is="e-kbd" data-action="section(5)" hidden>5</kbd>
+        <kbd is="e-kbd" data-action="section(6)" hidden>6</kbd>
+        <kbd is="e-kbd" data-action="section(7)" hidden>7</kbd>
+        <kbd is="e-kbd" data-action="section(8)" hidden>8</kbd>
+      </nav>
+
+      <div data-project-main>
+        <div data-project-head>
+          <div data-project-where>
+            <b data-text="${project.name}"></b>
+            <span data-muted data-text="${project.displayPath + (project.runsFrom && project.runsFrom !== project.displayPath ? ' · runs from ' + project.runsFrom : '')}"></span>
+          </div>
+          <form is="e-form" data-actions>
+            <button
+              type="button"
+              data-request-url="${'/api/projects/' + project.id + '/check'}"
+              data-request-method="POST"
+              data-request-headers="${deployerHeaders}"
+              data-response-name="checkResponse"
+              data-button-ajax-text="Checking…"
+              onclick="this.form.submit(this)"
+              data-actions-on-response="
+                if (responseOk(checkResponse, checkResponse.body.scan && checkResponse.body.scan.message || 'Project checked')) {
+                  reloadProject()
+                }
+              ">Check project</button>
+            <button type="button" onclick="document.querySelector('#rename-project-dialog').showModal()">Rename</button>
+            <button
+              type="button"
+              data-danger
+              data-request-url="${'/api/projects/' + project.id}"
+              data-request-method="DELETE"
+              data-request-headers="${deployerHeaders}"
+              data-response-name="removeResponse"
+              onclick="confirmAction('Remove ' + project.name + ' from the deployer? Its folder, files and servers stay exactly as they are; you can add it again later.', 'Remove').then(ok => ok && this.form.submit(this))"
+              data-actions-on-response="
+                if (responseOk(removeResponse)) {
+                  localStorage.removeItem('deployer:env:' + project.id)
+                  redirect('/')
+                }
+              ">Remove</button>
+          </form>
+        </div>
+
+        <div data-tabs data-env-tabs>
+          <span data-muted>env</span>
+          <template is="e-for-each" data-list-to-iterate="${envs}" data-item-name="item">
+            <a data-tab
+              href="${projectUrl(location.pathname.replace('/project/', ''), item.id)}"
+              data-selected="${String(env && item.id === env.id)}"
+              data-text="${item.name + ' ' + item.checklist.done + '/' + item.checklist.total}"></a>
+          </template>
+          <button type="button" onclick="document.querySelector('#new-env-dialog').showModal()">+ env</button>
+        </div>
+
+        <term-slot></term-slot>
+      </div>
+    </div>
+
+    <dialog is="e-dialog" id="rename-project-dialog">
+      <form is="e-form">
+        <h2>Rename project</h2>
+        <label data-field>Name shown in the deployer (empty = the folder name)
+          <input name="name" value="${project.name}" autocomplete="off">
+        </label>
+        <div data-actions>
+          <button
+            type="button"
+            data-request-url="${'/api/projects/' + project.id}"
+            data-request-method="PATCH"
+            data-request-headers="${deployerHeaders}"
+            data-response-name="renameResponse"
+            onclick="this.form.submit(this)"
+            data-actions-on-response="
+              if (responseOk(renameResponse, 'Renamed')) {
+                closeDialogOf(this)
+                reloadProject()
+              }
+            ">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog is="e-dialog" id="new-env-dialog" data-size="large">
+      <form is="e-form" data-new-env>
+        <h2>New environment</h2>
+        <p data-muted>An environment is one server setup (prod, preprod, staging…). Its settings live in an env file the app reads with <code>ENV=&lt;name&gt;</code>. The file holds secrets, so it is added to <code>.gitignore</code>.</p>
+        <label data-field>Name
+          <input name="name" required data-validation-absence-error-message="required" placeholder="prod" autocomplete="off"
+            oninput="this.form.querySelector('[name=file]').value = this.value ? (project.envDir || 'web-app/env') + '/' + this.value + '.json' : ''">
+        </label>
+        <label data-field>Env file (inside the project)
+          <input name="file" required data-validation-absence-error-message="required" placeholder="web-app/env/prod.json" autocomplete="off">
+        </label>
+        <div data-actions>
+          <button
+            type="button"
+            data-request-url="${'/api/projects/' + project.id + '/envs/plan'}"
+            data-request-method="POST"
+            data-request-headers="${deployerHeaders}"
+            data-response-name="planResponse"
+            onclick="this.form.submit(this)"
+            data-actions-on-response="
+              if (responseOk(planResponse)) {
+                const form = this.form
+                reviewChanges({
+                  title: 'New environment: ' + form.querySelector('[name=name]').value,
+                  intro: 'These files are created or changed when you confirm.',
+                  files: planResponse.body.files,
+                  notes: planResponse.body.warnings,
+                  confirmText: 'Create environment',
+                  checkboxes: false
+                }).then(paths => paths && form.submit(form.querySelector('[data-create]')))
+              }
+            ">Review and create</button>
+          <button
+            type="button"
+            hidden
+            data-create
+            data-request-url="${'/api/projects/' + project.id + '/envs'}"
+            data-request-method="POST"
+            data-request-headers="${deployerHeaders}"
+            data-response-name="createResponse"
+            data-actions-on-response="
+              if (responseOk(createResponse, 'Environment ' + createResponse.body.name + ' created')) {
+                localStorage.setItem('deployer:env:' + project.id, String(createResponse.body.id))
+                redirect(projectUrl(location.pathname.replace('/project/', ''), createResponse.body.id))
+              }
+            ">Create</button>
+        </div>
+      </form>
+    </dialog>
+  </template>
+
+  <template data-no-env>
+    <section data-screen>
+      <p data-empty>No environments yet. Add one (prod, preprod…) with <b>[ + env ]</b> above to set up a server for it. If the project already runs somewhere, <b>[ Check project ]</b> finds its env files, compose files and remote scripts.</p>
+    </section>
+  </template>
+</term-project>

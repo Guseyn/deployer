@@ -2,14 +2,14 @@
   "nodes": {
     "source": "local:/Users/guseyn/my-projects/nodes.js",
     "ref": "main",
-    "sha": "e06b0e4d2e3e8b46c844a5d474f5a31f4e588666",
-    "updatedAt": "2026-12-16T06:49:19.947Z"
+    "sha": "9956db66829ff34c328441795afee7cfc359d967+uncommitted",
+    "updatedAt": "2026-12-21T10:19:02.869Z"
   },
   "ehtml": {
     "source": "local:/Users/guseyn/my-projects/EHTML",
     "ref": "master",
-    "sha": "8b4215c699fdeb03d38b9e832983a039cc787785",
-    "updatedAt": "2026-12-12T14:48:46.451Z"
+    "sha": "8b4215c699fdeb03d38b9e832983a039cc787785+uncommitted",
+    "updatedAt": "2026-12-19T21:31:25.133Z"
   },
   "eui": {
     "source": "local:/Users/guseyn/my-projects/e-ui",
@@ -22,5 +22,16 @@
     "ref": "blueprint",
     "sha": "31e22d803e63e2bb89af95322550f549b2d2604e",
     "updatedAt": "2026-12-12T14:48:46.680Z"
+  },
+  "termdom": {
+    "source": "npm:@b9g/termdom",
+    "ref": "0.2.9",
+    "sha": null,
+    "deps": [
+      "parse5@8.1.0",
+      "entities@9.0.0",
+      "css-tree@3.2.1"
+    ],
+    "updatedAt": "2026-12-19T21:02:05.920Z"
   }
 }

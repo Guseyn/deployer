@@ -49,9 +49,6 @@
         data-actions-on-response="
           if (responseOk(settingsResponse)) {
             mapToTemplate('#settings-template', settingsResponse.body)
-            setTimeout(() => {
-              document.querySelector('[name=autocomplete_enabled]').value = settingsResponse.body.autocomplete_enabled || 'on'
-            })
           }
         ">
       </e-json>
@@ -80,24 +77,6 @@
             </div>
           </section>
 
-          <section data-card is="e-stack" data-gap="md">
-            <h3 is="e-h">SEO: Search Console (optional)</h3>
-            <p data-font-size="sm" data-color="muted">Google Search Console: in <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud → Credentials</a> create an OAuth client of type <strong>Desktop app</strong> (no redirect URI needed) and enable the Search Console API. Then press "Connect Search Console" in a project's Keywords tab.</p>
-            <div data-inline-form>
-              <label>Google client ID <input data-input name="gsc_client_id" value="${settings.gsc_client_id}" style="min-width: 22rem"></label>
-              <label>Google client secret <input data-input type="password" name="gsc_client_secret" autocomplete="off" placeholder="${settings.gsc_client_secret_set ? 'set (type to replace)' : ''}"></label>
-              <span data-font-size="sm" data-text="${settings.gsc_refresh_token_set ? '✓ Search Console connected' : 'not connected'}"></span>
-            </div>
-            <div data-inline-form>
-              <label>Autocomplete ideas
-                <select data-input name="autocomplete_enabled">
-                  <option value="on">on (unofficial Google / Bing suggest endpoints)</option>
-                  <option value="off">off</option>
-                </select>
-              </label>
-            </div>
-          </section>
-
           <div is="e-row" data-gap="sm" data-keep-flex-direction-row-in-mobile>
             <button
               data-primary
@@ -112,7 +91,6 @@
                   setTimeout(() => location.reload(), 600)
                 }
               ">Save settings</button>
-            <button data-ghost="danger" type="button" onclick="clearSecret('gsc_refresh_token')">Disconnect Search Console</button>
           </div>
           </div>
         </form>
@@ -120,14 +98,5 @@
     </div>
   </main>
 
-  <script>
-    async function clearSecret(key) {
-      if (await confirmAction(`Clear ${key.replace(/_/g, ' ')}?`, 'Clear')) {
-        if (await apiOrToast('PUT', '/api/settings', { [`clear_${key}`]: true })) {
-          location.reload()
-        }
-      }
-    }
-  </script>
 </body>
 </html>

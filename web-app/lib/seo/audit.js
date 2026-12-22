@@ -43,7 +43,7 @@ export async function auditSite(origin) {
 
   const robotsInfo = { status: robots.status }
   if (robots.status !== 200 || /<html/i.test(robots.body)) {
-    issues.push(issue('error', 'robots', `/robots.txt is missing (HTTP ${robots.status})`, 'Generate it in Files and deploy.'))
+    issues.push(issue('error', 'robots', `/robots.txt is missing (HTTP ${robots.status})`, 'Write it in SEO setup (robots.txt and sitemap.xml) and deploy.'))
   } else {
     robotsInfo.sitemaps = [...robots.body.matchAll(/^sitemap:\s*(\S+)/gim)].map(m => m[1])
     robotsInfo.blocksAll = /user-agent:\s*\*\s*\n(?:(?!user-agent)[^\n]*\n)*?disallow:\s*\/\s*$/im.test(robots.body + '\n')
@@ -55,7 +55,7 @@ export async function auditSite(origin) {
   }
   const sitemapInfo = { status: sitemap.status, urls: [] }
   if (sitemap.status !== 200 || !/<urlset|<sitemapindex/i.test(sitemap.body)) {
-    issues.push(issue('error', 'sitemap', `/sitemap.xml is missing (HTTP ${sitemap.status})`, 'Generate it in Files and deploy, then submit it in Search Console and Bing.'))
+    issues.push(issue('error', 'sitemap', `/sitemap.xml is missing (HTTP ${sitemap.status})`, 'Write it in SEO setup (robots.txt and sitemap.xml) and deploy.'))
   } else {
     sitemapInfo.urls = [...sitemap.body.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m => m[1])
     const nonPages = sitemapInfo.urls.filter(u => !/\.html?$|\/$|\/[^./]*$/.test(new URL(u, origin).pathname))
@@ -76,9 +76,9 @@ export function auditPage(url, res, origin, rendered) {
   const p = parseHtml(res.body)
   const xRobots = res.headers['x-robots-tag'] || ''
   if (/noindex/i.test(`${p.robots || ''} ${xRobots}`)) issues.push(issue('error', 'noindex', 'Page says noindex', 'Remove the robots noindex meta / X-Robots-Tag if it should be found.'))
-  if (!p.title) issues.push(issue('error', 'title', 'No <title>', 'Add one in Head tags: the main keyword first, 50-60 characters.'))
+  if (!p.title) issues.push(issue('error', 'title', 'No <title>', 'Add one in SEO setup (titles, descriptions and previews): what the page is, 50-60 characters.'))
   else if (p.title.length < 25 || p.title.length > 65) issues.push(issue('warn', 'title', `Title is ${p.title.length} characters`, 'Aim for 30-60 so it isn\'t cut in results.'))
-  if (!p.description) issues.push(issue('error', 'description', 'No meta description', 'Add one in Head tags: 120-160 characters that make people click.'))
+  if (!p.description) issues.push(issue('error', 'description', 'No meta description', 'Add one in SEO setup (titles, descriptions and previews): 120-160 characters that make people click.'))
   else if (p.description.length < 70 || p.description.length > 170) issues.push(issue('warn', 'description', `Description is ${p.description.length} characters`, 'Aim for 120-160.'))
   if (!p.canonical) issues.push(issue('warn', 'canonical', 'No canonical link', 'Tells engines the one URL for this page (helps with ?v=, utm and www duplicates).'))
   else if (!p.canonical.startsWith(origin)) issues.push(issue('warn', 'canonical', `Canonical points elsewhere: ${p.canonical}`, ''))
@@ -87,7 +87,7 @@ export function auditPage(url, res, origin, rendered) {
   else if (p.h1.length > 1) issues.push(issue('info', 'h1', `${p.h1.length} <h1> headings`, 'One main heading is clearer.'))
   const og = ['og:title', 'og:description', 'og:image'].filter(k => !p.metas[k])
   if (og.length) issues.push(issue('info', 'og', `Missing ${og.join(', ')}`, 'Used by link previews (Slack, X, LinkedIn, iMessage) and some AI tools.'))
-  if (p.jsonLd.length === 0) issues.push(issue('info', 'jsonld', 'No JSON-LD structured data', 'Add Organization / WebSite / SoftwareApplication / FAQPage in Head tags.'))
+  if (p.jsonLd.length === 0) issues.push(issue('info', 'jsonld', 'No JSON-LD structured data', 'Add it in SEO setup (structured data).'))
   for (const j of p.jsonLd.filter(j => !j.valid)) issues.push(issue('error', 'jsonld', `Invalid JSON-LD: ${j.error}`, ''))
   const noAlt = p.images.filter(i => i.alt === undefined)
   if (noAlt.length) issues.push(issue('warn', 'alt', `${noAlt.length} image(s) without alt`, 'Describe what the image shows (empty alt="" for decoration).'))

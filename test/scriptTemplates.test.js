@@ -89,3 +89,26 @@ test('git pull uploads the env file and runs the update on the server (fake ssh/
   assert.match(calls, /^ssh .*root@203\.0\.113\.7/m)
   assert.match(calls, /git fetch/)
 })
+
+test('no script puts a non-ASCII character right after a bare $NAME', () => {
+  // In some locales bash reads such a byte as part of the name: "$KEY…" became
+  // the unset variable "KEY\xe2", which set -u turns into a failure. ${KEY}… is safe.
+  updateEnvironment(env.id, { domain: 'shop.example', le_email: 'me@shop.example' })
+  for (const f of planScripts(project, getEnvironment(env.id))) {
+    const bad = f.content.match(/\$[A-Za-z_][A-Za-z0-9_]*[^\p{ASCII}]/u)
+    assert.equal(bad, null, `${f.path}: ${bad && bad[0]}`)
+  }
+})
+
+test('an environment without its own branch deploys main, whatever branch the local checkout is on', () => {
+  const onFeature = { ...project, branch: 'feature/omr' }
+  for (const f of planScripts(onFeature, getEnvironment(env.id))) {
+    if (/BRANCH=/.test(f.content)) {
+      assert.match(f.content, /BRANCH="main"|BRANCH='main'/, f.path)
+    }
+  }
+  updateEnvironment(env.id, { git_branch: 'release' })
+  const pull = planScripts(onFeature, getEnvironment(env.id)).find(f => f.action === 'git-pull')
+  assert.match(pull.content, /BRANCH="release"|BRANCH='release'/)
+  updateEnvironment(env.id, { git_branch: null })
+})

@@ -1,0 +1,95 @@
+<template data-layout="project/layout">
+<section data-screen>
+  <div data-heading>
+    <h1 data-title>Libraries</h1>
+    <span data-muted>nodes, EHTML, e-ui and e-dev copied into this project, compared with their sources</span>
+  </div>
+  <div data-toolbar>
+    <label>update from
+      <select id="library-source" onchange="retrigger('#libraries-json')">
+        <option value="local">local checkouts</option>
+        <option value="github">GitHub (default branch)</option>
+      </select>
+    </label>
+    <button type="button" data-autofocus onclick="retrigger('#libraries-json')">Compare again</button>
+    <a href="/libraries">all projects →</a>
+  </div>
+
+  <e-json
+    id="libraries-json"
+    data-reusable
+    data-src="${'/api/projects/' + project.id + '/libraries?source=' + document.querySelector('#library-source').value}"
+    data-response-name="librariesResponse"
+    data-actions-on-response="
+      if (responseOk(librariesResponse)) {
+        mapToTemplate('#libraries-template', librariesResponse.body)
+      }
+    " data-ajax-icon="#loading-project-libraries-1">
+  </e-json>
+  <term-spinner id="loading-project-libraries-1">loading…</term-spinner>
+  <p id="libraries"><span data-muted>Comparing…</span></p>
+
+  <template is="e-reusable" id="libraries-template" data-object-name="r" data-insert-into="#libraries">
+    <template is="e-if" data-condition-to-display="${r.libraries.length === 0}">
+      <p data-empty>No vendored libraries found (looked for nodes/cluster.js, js/ehtml/main.js, js/e-ui/e-dialog.js, js/e-dev/loader.js).</p>
+    </template>
+    <template is="e-for-each" data-list-to-iterate="${r.libraries}" data-item-name="l">
+      <div data-card>
+        <div data-toolbar>
+          <b data-text="${l.name}"></b>
+          <code data-text="${l.path}"></code>
+          <span data-pill
+            data-status="${libraryPill(l.status)}"
+            data-text="${libraryLabel(l.status) + (l.diff && l.diff.count ? ' · ' + l.diff.count + ' file' + (l.diff.count === 1 ? '' : 's') : '')}"></span>
+          <template is="e-if" data-condition-to-display="${Boolean(l.uncommittedInProject)}">
+            <span data-pill data-status="partial">uncommitted in project</span>
+          </template>
+          <form is="e-form" data-actions>
+            <input type="hidden" name="lib" value="${l.lib}">
+            <input type="hidden" name="path" value="${l.path}">
+            <e-form-dynamic-value name="source" data-bound-to="${document.querySelector('#library-source').value}"></e-form-dynamic-value>
+            <template is="e-if" data-condition-to-display="${l.status === 'modified' || l.status === 'differs'}">
+              <button
+                type="button"
+                data-message="${'Copy ' + l.path + ' from this project into the local ' + l.lib + ' checkout? Uncommitted changes there are overwritten.'}"
+                data-request-url="${'/api/projects/' + project.id + '/libraries/reverse'}"
+                data-request-method="POST"
+                data-request-headers="${deployerHeaders}"
+                data-response-name="reverseResponse"
+                onclick="confirmAction(this.getAttribute('data-message'), 'Copy back').then(ok => ok && this.form.submit(this))"
+                data-actions-on-response="followJob(reverseResponse, () => retrigger('#libraries-json'))">Copy back to checkout</button>
+            </template>
+            <template is="e-if" data-condition-to-display="${l.status !== 'up-to-date' && l.status !== 'no-source'}">
+              <button
+                type="button"
+                data-warning="${[l.status === 'modified' ? 'This copy was edited in the project: the edits will be overwritten.' : '', l.uncommittedInProject ? 'The project has uncommitted changes in these files.' : ''].filter(Boolean).join(' ')}"
+                data-request-url="${'/api/projects/' + project.id + '/libraries/update'}"
+                data-request-method="POST"
+                data-request-headers="${deployerHeaders}"
+                data-response-name="updateResponse"
+                onclick="
+                  const warning = this.getAttribute('data-warning')
+                  ;(warning ? confirmAction(warning + ' Update anyway?', 'Update') : Promise.resolve(true)).then(ok => ok && this.form.submit(this))
+                "
+                data-actions-on-response="followJob(updateResponse, () => retrigger('#libraries-json'))"
+                data-text="${'Update from ' + document.querySelector('#library-source').value}"></button>
+            </template>
+          </form>
+        </div>
+        <span data-muted data-text="${(l.lock ? 'locked: ' + l.lock.source + ' @ ' + (l.lock.sha || '?').slice(0, 7) + (/uncommitted/.test(l.lock.sha || '') ? '+uncommitted' : '') + ', ' + new Date(l.lock.updatedAt).toLocaleDateString() : 'no vendor.lock.json entry') + ' · source: ' + ((l.source && l.source.sha) || '').slice(0, 7)}"></span>
+        <template is="e-if" data-condition-to-display="${Boolean(l.edited && l.edited.count)}">
+          <p data-notice="warn" data-text="${'Edited in the project since the locked commit (an update would overwrite these): ' + (l.edited ? [...l.edited.changed, ...l.edited.removed.map(f => f + ' (added in project)'), ...l.edited.added.map(f => f + ' (deleted in project)')].join(', ') : '')}"></p>
+        </template>
+        <template is="e-if" data-condition-to-display="${Boolean(l.diff && l.diff.count)}">
+          <details>
+            <summary data-text="${'files that differ from the source (' + (l.diff ? l.diff.count : 0) + ')'}"></summary>
+            <pre data-diff data-text="${l.diff ? [...l.diff.changed.map(f => '~ ' + f), ...l.diff.added.map(f => '+ ' + f), ...l.diff.removed.map(f => '− ' + f)].join('\n') : ''}"></pre>
+            <p data-muted>~ changed · + new in the source · − only in the project (removed by an update)</p>
+          </details>
+        </template>
+      </div>
+    </template>
+    <p data-muted>Commit the project before updating, so the change can be reviewed and reverted with git.</p>
+  </template>
+</section>
+</template>

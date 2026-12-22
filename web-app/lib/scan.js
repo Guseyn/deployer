@@ -132,6 +132,8 @@ function guessChecklist(project, env, fromScripts) {
   }
   if ((fromScripts.scripts || []).some(a => /^run-app|^rerun-app/.test(a))) {
     guessItem(env.id, 'run', 'run/rerun scripts exist for this environment')
+    // the app runs in a container there, so Docker is on the server
+    guessItem(env.id, 'docker', 'the app runs with docker compose (run/rerun scripts exist)')
   }
   if ((fromScripts.scripts || []).some(a => /certbot/.test(a)) || env.certbot_compose_file) {
     guessItem(env.id, 'certificate', 'a certbot script or compose file exists')

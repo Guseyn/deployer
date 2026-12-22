@@ -1,0 +1,74 @@
+<section data-screen>
+  <div data-heading>
+    <h1 data-title>Projects</h1>
+    <button type="button" onclick="document.querySelector('#add-project-dialog').showModal()">Add project</button>
+  </div>
+  <p data-muted>Each project is a folder with a package.json. Open one to set up its servers.</p>
+
+  <e-json
+    id="projects-json"
+    data-reusable
+    data-src="/api/projects"
+    data-response-name="projectsResponse"
+    data-actions-on-response="
+      if (responseOk(projectsResponse)) {
+        mapToTemplate('#projects-template', projectsResponse.body)
+      }
+    " data-ajax-icon="#loading-index-1">
+  </e-json>
+  <term-spinner id="loading-index-1">loading…</term-spinner>
+
+  <template is="e-reusable" id="projects-template" data-object-name="projects" data-insert-into="#projects">
+    <template is="e-if" data-condition-to-display="${projects.length === 0}">
+      <p data-empty>No projects yet: press <b>Add project</b> and type the folder path.</p>
+    </template>
+    <template is="e-for-each" data-list-to-iterate="${projects}" data-item-name="project">
+      <a data-project data-autofocus href="${'/project/setup?id=' + project.id}">
+        <span data-line>
+          <b data-text="${project.name}"></b>
+          <template is="e-if" data-condition-to-display="${!project.isNodesApp}">
+            <span data-pill data-status="warn">not a nodes app</span>
+          </template>
+        </span>
+        <span data-line data-muted data-text="${project.displayPath + '  ·  ' + (project.repoUrl || 'no git remote') + (project.branch ? ' · ' + project.branch : '')}"></span>
+        <span data-line>
+          <template is="e-if" data-condition-to-display="${project.environments.length === 0}">
+            <span data-pill data-status="todo">no environments yet</span>
+          </template>
+          <template is="e-for-each" data-list-to-iterate="${project.environments}" data-item-name="env">
+            <span data-pill
+              data-status="${env.done === env.total ? 'done' : env.done > 0 ? 'partial' : 'todo'}"
+              data-text="${env.name + (env.domain ? ' · ' + env.domain : '') + ' · ' + env.done + '/' + env.total}"></span>
+          </template>
+        </span>
+      </a>
+    </template>
+  </template>
+  <div id="projects" data-list></div>
+
+  <dialog is="e-dialog" id="add-project-dialog">
+    <form is="e-form">
+      <h2>Add project</h2>
+      <p data-muted>The folder with the app's package.json. It can be a folder inside a repository (like ~/my-projects/MuSemantiQ/docs).</p>
+      <label data-field>Folder
+        <input name="path" placeholder="~/my-projects/my-app" autocomplete="off" required data-validation-absence-error-message="required">
+      </label>
+      <div data-actions>
+        <button
+          type="button"
+          data-request-url="/api/projects"
+          data-request-method="POST"
+          data-request-headers="${deployerHeaders}"
+          data-response-name="addResponse"
+          data-button-ajax-text="Adding…"
+          onclick="this.form.submit(this)"
+          data-actions-on-response="
+            if (responseOk(addResponse, (addResponse.body.scan && addResponse.body.scan.message) || 'Project added')) {
+              closeDialogOf(this)
+              redirect('/project/setup?id=' + addResponse.body.project.id)
+            }
+          ">Add</button>
+      </div>
+    </form>
+  </dialog>
+</section>

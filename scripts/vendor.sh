@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Shadow-copies vendored libraries (nodes, ehtml, eui, e-dev) into this project.
+# Shadow-copies vendored libraries (nodes, ehtml, eui, e-dev, termdom) into this project.
 #
 #   scripts/vendor.sh <lib> remote [ref]          # download from GitHub (default ref: HEAD = default branch)
 #   scripts/vendor.sh <lib> local  [path]         # copy from a local checkout
@@ -10,6 +10,14 @@
 # NODES_PATH, EHTML_PATH, EUI_PATH, E_DEV_PATH.
 #
 # Every successful remote/local update is recorded in vendor.lock.json.
+#
+# termdom is different: its GitHub repo holds TypeScript only, so it is taken
+# from the npm registry (built ESM), with its runtime dependencies (parse5,
+# entities, css-tree) copied into termdom/third-party/ and their bare imports
+# rewritten to #termdom/... (see package.json "imports"). No node_modules.
+#
+#   scripts/vendor.sh termdom remote [version]    # default: latest
+#   scripts/vendor.sh termdom local  [path]       # a built package dir (has package.json + index.js)
 
 set -euo pipefail
 
@@ -53,8 +61,11 @@ case "$LIB" in
       "web-app/api/e-dev/:web-app/api/e-dev/"
     )
     ;;
+  termdom)
+    LOCAL_DEFAULT="${TERMDOM_PATH:-../termdom/dist}"
+    ;;
   *)
-    die "Unknown library '$LIB'. Use one of: nodes, ehtml, eui, e-dev"
+    die "Unknown library '$LIB'. Use one of: nodes, ehtml, eui, e-dev, termdom"
     ;;
 esac
 
@@ -101,6 +112,91 @@ record_lock() {
     fs.writeFileSync(file, JSON.stringify(lock, null, 2) + "\n")
   ' "$LIB" "$source" "$ref" "$sha"
 }
+
+# ── termdom (npm) ────────────────────────────────────────────────
+# Pinned runtime dependencies of @b9g/termdom (see its package.json).
+TERMDOM_DEPS=("parse5@8.1.0" "entities@9.0.0" "css-tree@3.2.1")
+
+npm_tarball() { # <name@version> <dest dir> → extracts the package into <dest>/package
+  local spec="$1" dest="$2" name="${1%@*}" version="${1##*@}"
+  local url
+  url="$(curl -fsSL "https://registry.npmjs.org/$name/$version" |
+    node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);if(!p.dist)process.exit(1);console.log(p.dist.tarball)})')" ||
+    die "Could not resolve $spec on npm"
+  mkdir -p "$dest"
+  curl -fsSL "$url" | tar -xz -C "$dest" || die "Could not download $spec"
+}
+
+pkg_version() { node -p 'require(process.argv[1]).version' "$1/package.json"; }
+
+vendor_termdom() { # <dir of the built termdom package>
+  local pkg="$1" tmp="$2" out="$ROOT/termdom"
+  [ -f "$pkg/index.js" ] || die "Not a built termdom package: $pkg (no index.js)"
+  for d in "${TERMDOM_DEPS[@]}"; do npm_tarball "$d" "$tmp/${d%@*}"; done
+
+  rm -rf "$out"
+  mkdir -p "$out/third-party/parse5" "$out/third-party/entities" "$out/third-party/css-tree"
+  rsync -a --exclude '*.map' --exclude '*.d.ts' --exclude '*.cjs' --exclude 'internal/' --exclude 'generated/' \
+    --include 'index.js' --include 'image-decode.worker.js' --include '_chunks/' --include '_chunks/*.js' --include 'LICENSE' \
+    --exclude '*' "$pkg/" "$out/"
+  rsync -a --exclude '*.map' --exclude '*.d.ts' "$tmp/parse5/package/dist/" "$out/third-party/parse5/"
+  rsync -a --exclude '*.map' --exclude '*.d.ts' "$tmp/entities/package/dist/" "$out/third-party/entities/"
+  cp "$tmp/css-tree/package/dist/csstree.esm.js" "$out/third-party/css-tree/"
+  for d in parse5 entities css-tree; do cp "$tmp/$d/package/LICENSE" "$out/third-party/$d/LICENSE"; done
+
+  # Bare specifiers → package "imports", so no node_modules is needed.
+  find "$out" -type f -name '*.js' -print0 | xargs -0 perl -pi -e '
+    s{(["\x27])parse5\1}{$1#termdom/third-party/parse5/index.js$1}g;
+    s{(["\x27])css-tree/dist/csstree\.esm(?:\.js)?\1}{$1#termdom/third-party/css-tree/csstree.esm.js$1}g;
+    s{(["\x27])entities/(decode|escape)\1}{$1#termdom/third-party/entities/$2.js$1}g;
+  '
+  # Anything still bare would need node_modules: fail loudly.
+  local bare
+  bare="$(find "$out" -type f -name '*.js' -print0 | xargs -0 perl -ne '
+    while (/(?:^|[\s;}])(?:from|import)\s*\(?\s*["\x27]([a-z@][\w@\/.\-]*)["\x27]/g) { print "$1\n" unless $1 =~ /^node:/ }
+  ' | sort -u)"
+  [ -z "$bare" ] || die "Unresolved bare imports in termdom/:\n$bare"
+  info "$pkg → $out ($(du -sh "$out" | cut -f1))"
+}
+
+record_termdom_lock() {
+  local source="$1" version="$2"
+  node -e '
+    const fs = require("fs")
+    const [source, version, ...deps] = process.argv.slice(1)
+    const file = "vendor.lock.json"
+    const lock = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {}
+    lock.termdom = { source, ref: version, sha: null, deps, updatedAt: new Date().toISOString() }
+    fs.writeFileSync(file, JSON.stringify(lock, null, 2) + "\n")
+  ' "$source" "$version" "${TERMDOM_DEPS[@]}"
+}
+
+if [ "$LIB" = termdom ]; then
+  command -v curl >/dev/null || die "curl is required"
+  TMP="$(mktemp -d)"
+  trap 'rm -rf "$TMP"' EXIT
+  case "$MODE" in
+    remote)
+      VERSION="${ARG:-latest}"
+      info "Downloading @b9g/termdom@$VERSION from npm"
+      npm_tarball "@b9g/termdom@$VERSION" "$TMP/termdom"
+      vendor_termdom "$TMP/termdom/package" "$TMP"
+      record_termdom_lock "npm:@b9g/termdom" "$(pkg_version "$TMP/termdom/package")"
+      ;;
+    local)
+      FROM="${ARG:-$LOCAL_DEFAULT}"
+      [ -d "$FROM" ] || die "Local build not found: $FROM (set TERMDOM_PATH or pass a path)"
+      FROM="$(cd "$FROM" && pwd)"
+      vendor_termdom "$FROM" "$TMP"
+      record_termdom_lock "local:$FROM" "$(pkg_version "$FROM" 2>/dev/null || echo '-')"
+      ;;
+    *)
+      die "termdom supports: remote | local"
+      ;;
+  esac
+  info "Done: termdom ($MODE)"
+  exit 0
+fi
 
 case "$MODE" in
   remote)

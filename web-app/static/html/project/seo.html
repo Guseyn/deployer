@@ -23,24 +23,14 @@
     import '#e-ui/e-toast.js'
     import '#e-ui/e-sidebar.js'
     import '#e-ui/e-kbd.js'
-    import '#e-ui/e-tab.js'
   </script>
 </head>
 <body>
   <template is="e-wrapper" data-src="/html/templates/project-template.html" data-where-to-place="#page-content" data-how-to-place="inside">
     <div data-page="seo" is="e-stack" data-gap="lg">
-      <div data-toolbar>
-        <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0" data-seo-origin></p>
-        <span data-font-size="sm" data-color="muted" data-seo-audit></span>
-      </div>
-      <e-tabs data-apply-hash-navigation>
-        <e-tab data-title="Guide"><div data-seo-tab="guide" style="padding-top:var(--e-spacing-lg)"></div></e-tab>
-        <e-tab data-title="Checker"><div data-seo-tab="checker" style="padding-top:var(--e-spacing-lg)"></div></e-tab>
-        <e-tab data-title="Keywords"><div data-seo-tab="keywords" style="padding-top:var(--e-spacing-lg)"></div></e-tab>
-        <e-tab data-title="Head and social"><div data-seo-tab="head" style="padding-top:var(--e-spacing-lg)"></div></e-tab>
-        <e-tab data-title="Sitemap and robots"><div data-seo-tab="sitemap" style="padding-top:var(--e-spacing-lg)"></div></e-tab>
-        <e-tab data-title="Prerender and engines"><div data-seo-tab="engines" style="padding-top:var(--e-spacing-lg)"></div></e-tab>
-      </e-tabs>
+      <p data-font-size="sm" data-color="muted" style="margin:0" data-seo-origin></p>
+      <p data-notice>The steps are run from the terminal app: <code>deployer</code> → this project → SEO. It shows each change before writing it.</p>
+      <div data-checklist data-seo-checklist></div>
     </div>
   </template>
 </body>

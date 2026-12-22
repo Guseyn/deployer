@@ -28,7 +28,7 @@ test('a new environment: plan shows the env file and the .gitignore line, create
   assert.equal(created.status, 200)
   assert.equal(created.body.name, 'prod')
   assert.equal(created.body.envFile, 'web-app/env/prod.json')
-  assert.equal(created.body.checklist.total, 7)
+  assert.equal(created.body.checklist.total, 8)
   const config = JSON.parse(fs.readFileSync(path.join(dir, 'web-app/env/prod.json'), 'utf-8'))
   assert.ok(typeof config === 'object')
   assert.equal(fs.statSync(path.join(dir, 'web-app/env/prod.json')).mode & 0o777, 0o600)

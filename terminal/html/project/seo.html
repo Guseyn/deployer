@@ -1,0 +1,325 @@
+<!-- SEO setup: one row per step, like the deploy Setup. Every step checks itself
+     (the project's files, git, the live site) and its dialog has one button
+     that does the work. The older tools are under "advanced". -->
+<template data-layout="project/seo-layout">
+<e-json
+  id="seo-setup-json"
+  data-reusable
+  data-src="${'/api/projects/' + project.id + '/seo/setup?env=' + env.id}"
+  data-response-name="seoSetupResponse"
+  data-actions-on-response="
+    if (responseOk(seoSetupResponse)) {
+      mapToTemplate('#seo-setup-template', seoSetupResponse.body)
+    }
+  " data-ajax-icon="#loading-project-seo-setup-1">
+</e-json>
+<term-spinner id="loading-project-seo-setup-1">checking the project and the live site…</term-spinner>
+<div id="seo-setup"></div>
+
+<template is="e-reusable" id="seo-setup-template" data-object-name="seo" data-insert-into="#seo-setup">
+  <div data-heading>
+    <progress max="100" value="${seo.percent}"></progress>
+    <span data-muted data-text="${seo.done + ' of ' + seo.total + ' done · in order: each step checks itself and has one button that does the work'}"></span>
+  </div>
+
+  <div data-checklist>
+    <template is="e-for-each" data-list-to-iterate="${seo.items}" data-item-name="item">
+      <div data-item>
+        <button type="button" data-check-row data-autofocus data-status="${item.status}" data-next="${String(item.key === seo.next)}" onclick="this.nextElementSibling.showModal()">
+          <span data-num data-text="${item.status === 'done' ? '✓' : String(item.number)}"></span>
+          <span data-text-col>
+            <b data-text="${item.title}"></b>
+            <span data-muted data-text="${item.summary}"></span>
+          </span>
+          <span data-state data-text="${item.key === seo.next ? '→ ' + item.state : item.state}"></span>
+        </button>
+
+        <dialog is="e-dialog" data-size="large">
+          <h2 data-text="${item.number + ' · ' + item.title}"></h2>
+
+          <!-- the step's own check, as ✓/✗ lines -->
+          <template is="e-if" data-condition-to-display="${Boolean(item.lines) && item.key !== 'pages'}">
+            <div data-check-lines>
+              <template is="e-for-each" data-list-to-iterate="${item.lines}" data-item-name="line">
+                <div data-check-line data-ok="${String(line.ok)}">
+                  <span data-mark data-text="${line.ok ? '✓' : '✗'}"></span>
+                  <span data-text="${line.label}"></span>
+                  <span data-muted data-text="${line.detail}"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- 1. Public pages -->
+          <template is="e-if" data-condition-to-display="${item.key === 'pages'}">
+            <div>
+              <p data-muted>Ticked pages go into the sitemap, get head tags and snapshots. Leave out pages that aren't ready or are private. "Served at" is the address people use (found on the live site when it can be).</p>
+              <table data-table>
+                <thead><tr><th>In</th><th>Served at</th><th>Page</th></tr></thead>
+                <tbody>
+                  <template is="e-for-each" data-list-to-iterate="${item.pages}" data-item-name="p">
+                    <tr data-page-row data-url="${p.url}">
+                      <td>
+                        <template is="e-if" data-condition-to-display="${p.include}"><input type="checkbox" data-include checked></template>
+                        <template is="e-if" data-condition-to-display="${!p.include}"><input type="checkbox" data-include></template>
+                      </td>
+                      <td><input data-served-at value="${p.servedAt}" size="24" autocomplete="off"></td>
+                      <td>
+                        <span data-text="${p.title || p.fileUrl}"></span>
+                        <span data-muted data-text="${(p.servedAt !== p.fileUrl ? ' · file ' + p.fileUrl : '') + (p.suggested ? ' (found live)' : '')}"></span>
+                        <template is="e-if" data-condition-to-display="${Boolean(p.hint)}">
+                          <span data-warn data-text="${' · ' + p.hint}"></span>
+                        </template>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div data-actions>
+                <button type="button" data-autofocus onclick="
+                  const rows = [...this.closest('dialog').querySelectorAll('[data-page-row]')]
+                  const pages = rows.map(row => ({ url: row.getAttribute('data-url'), include: row.querySelector('[data-include]').checked, servedAt: row.querySelector('[data-served-at]').value }))
+                  apiOrToast('PUT', '/api/projects/' + project.id + '/seo?env=' + env.id, { pages: pages }).then(saved => {
+                    if (saved) {
+                      toast('success', 'Pages saved')
+                      closeDialogOf(this)
+                      retrigger('#seo-setup-json')
+                    }
+                  })
+                ">Save pages</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 2. Head tags -->
+          <template is="e-if" data-condition-to-display="${item.key === 'head'}">
+            <div>
+              <p data-muted>Search results show the title and description; Slack, X, LinkedIn and iMessage show the og: tags. They are written into the pages' HTML, so crawlers get them without JavaScript. Only missing tags are added: what you wrote stays.</p>
+              <div data-actions>
+                <button type="button" data-autofocus onclick="
+                  closeDialogOf(this)
+                  planAndWrite({
+                    plan: '/api/projects/' + project.id + '/seo/fix/head/plan?env=' + env.id,
+                    write: '/api/projects/' + project.id + '/seo/fix/head/write?env=' + env.id,
+                    title: 'Head tags',
+                    intro: 'Missing tags only, taken from what each page already says (its title, first heading and first paragraph).',
+                    confirmText: 'Write tags',
+                    onDone: () => retrigger('#seo-setup-json')
+                  })
+                ">Add the missing tags</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 3. Structured data -->
+          <template is="e-if" data-condition-to-display="${item.key === 'structured'}">
+            <div>
+              <p data-muted>A JSON-LD block in the home page that says what the site is and who makes it. Google uses it for the site name in results; AI tools read it too.</p>
+              <div data-actions>
+                <button type="button" data-autofocus onclick="
+                  closeDialogOf(this)
+                  planAndWrite({
+                    plan: '/api/projects/' + project.id + '/seo/fix/structured/plan?env=' + env.id,
+                    write: '/api/projects/' + project.id + '/seo/fix/structured/write?env=' + env.id,
+                    title: 'Structured data',
+                    intro: 'WebSite and Organization, from the site name and the home page description.',
+                    confirmText: 'Write',
+                    onDone: () => retrigger('#seo-setup-json')
+                  })
+                ">Add structured data</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 4. Files -->
+          <template is="e-if" data-condition-to-display="${item.key === 'files'}">
+            <div>
+              <p data-muted>robots.txt (crawl rules, AI search bots allowed), sitemap.xml (the public pages, last changed from git), llms.txt, the IndexNow key, and seoRoutes.js, which serves them at the site root.</p>
+              <template is="e-for-each" data-list-to-iterate="${item.notes || []}" data-item-name="note">
+                <p data-notice data-text="${note}"></p>
+              </template>
+              <div data-actions>
+                <button type="button" data-autofocus onclick="
+                  closeDialogOf(this)
+                  planAndWrite({
+                    plan: '/api/projects/' + project.id + '/seo/plan?env=' + env.id,
+                    write: '/api/projects/' + project.id + '/seo/write?env=' + env.id,
+                    title: 'SEO files',
+                    intro: 'They go live with step 6.',
+                    confirmText: 'Write files',
+                    onDone: () => retrigger('#seo-setup-json')
+                  })
+                ">Write the files</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 5. Prerender -->
+          <template is="e-if" data-condition-to-display="${item.key === 'prerender'}">
+            <div>
+              <p data-muted>EHTML fills pages in the browser. Google runs JavaScript, but ChatGPT, Claude, Perplexity and link previews don't: they get a snapshot of the filled page instead (the same page, rendered ahead of time). Render again after content changes.</p>
+              <template is="e-if" data-condition-to-display="${!item.playwright}">
+                <div data-actions>
+                  <button type="button" data-autofocus onclick="runJob('/api/projects/' + project.id + '/seo/playwright?env=' + env.id, {}, () => retrigger('#seo-setup-json'))">Install Playwright</button>
+                  <span data-muted>npm i -D playwright, and its Chromium, in the project</span>
+                </div>
+              </template>
+              <template is="e-if" data-condition-to-display="${item.playwright}">
+                <div data-actions>
+                  <button type="button" data-autofocus onclick="runJob('/api/projects/' + project.id + '/seo/prerender?env=' + env.id, {}, () => retrigger('#seo-setup-json'))">Render the pages</button>
+                  <span data-muted data-text="${'from ' + seo.origin}"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- 6. Deploy -->
+          <template is="e-if" data-condition-to-display="${item.key === 'deploy'}">
+            <div>
+              <p data-muted data-text="${'Commits only what these steps wrote (nothing else you have changed), pushes ' + item.deployBranch + ', and restarts the app on ' + item.envName + '. After this and every later deploy, the pages that changed are sent to Bing, Yandex and others (IndexNow).'}"></p>
+              <template is="e-if" data-condition-to-display="${item.wrongBranch}">
+                <p data-notice="warn" data-text="${'The project is on ' + item.branch + ': switch to ' + item.deployBranch + ' first.'}"></p>
+              </template>
+              <div data-actions>
+                <button type="button" data-autofocus onclick="
+                  closeDialogOf(this)
+                  runJob('/api/projects/' + project.id + '/seo/deploy?env=' + env.id, {}, () => retrigger('#seo-setup-json'))
+                ">Commit, push and deploy</button>
+              </div>
+            </div>
+          </template>
+
+          <!-- 7, 8. Search engines -->
+          <template is="e-if" data-condition-to-display="${item.key === 'google'}">
+            <form is="e-form">
+              <input type="hidden" name="engine" value="google">
+              <ol data-steps>
+                <li><a href="https://search.google.com/search-console/welcome">Search Console</a> → add a <b>Domain</b> property: <code data-text="${item.host}"></code></li>
+                <li>Paste the TXT value it shows here; add the record it turns into at DigitalOcean.</li>
+                <li>When it shows as found, press Verify there. The sitemap is found through robots.txt.</li>
+              </ol>
+              <label data-field>TXT value
+                <input name="token" value="${item.token ? 'google-site-verification=' + item.token : ''}" required data-validation-absence-error-message="required" placeholder="google-site-verification=…" autocomplete="off">
+              </label>
+              <div data-actions>
+                <button
+                  type="button" data-autofocus
+                  data-request-url="${'/api/projects/' + project.id + '/seo/verify?env=' + env.id}"
+                  data-request-method="POST"
+                  data-request-headers="${deployerHeaders}"
+                  data-response-name="verifyResponse"
+                  data-button-ajax-text="Looking up…"
+                  onclick="this.form.submit(this)"
+                  data-actions-on-response="
+                    if (responseOk(verifyResponse, verifyResponse.body.found ? 'Record found: press Verify in Search Console' : '')) {
+                      if (verifyResponse.body.found) {
+                        closeDialogOf(this)
+                        retrigger('#seo-setup-json')
+                      } else {
+                        mapToTemplate('#verify-google-template', verifyResponse.body)
+                      }
+                    }
+                  ">Show the DNS record</button>
+              </div>
+              <div id="verify-google"></div>
+            </form>
+          </template>
+          <template is="e-if" data-condition-to-display="${item.key === 'bing'}">
+            <form is="e-form">
+              <input type="hidden" name="engine" value="bing">
+              <ol data-steps>
+                <li><a href="https://www.bing.com/webmasters/">Bing Webmaster Tools</a>: once Google is verified, <b>Import from Google Search Console</b> is all it takes.</li>
+                <li>Otherwise add the site, choose DNS (CNAME), and paste the code Bing shows here.</li>
+              </ol>
+              <label data-field>CNAME code
+                <input name="token" value="${item.token || ''}" required data-validation-absence-error-message="required" autocomplete="off">
+              </label>
+              <div data-actions>
+                <button
+                  type="button" data-autofocus
+                  data-request-url="${'/api/projects/' + project.id + '/seo/verify?env=' + env.id}"
+                  data-request-method="POST"
+                  data-request-headers="${deployerHeaders}"
+                  data-response-name="verifyResponse"
+                  data-button-ajax-text="Looking up…"
+                  onclick="this.form.submit(this)"
+                  data-actions-on-response="
+                    if (responseOk(verifyResponse, verifyResponse.body.found ? 'Record found: press Verify in Bing' : '')) {
+                      if (verifyResponse.body.found) {
+                        closeDialogOf(this)
+                        retrigger('#seo-setup-json')
+                      } else {
+                        mapToTemplate('#verify-bing-template', verifyResponse.body)
+                      }
+                    }
+                  ">Show the DNS record</button>
+              </div>
+              <div id="verify-bing"></div>
+            </form>
+          </template>
+
+          <!-- 9. Live check -->
+          <template is="e-if" data-condition-to-display="${item.key === 'check'}">
+            <form is="e-form">
+              <e-form-dynamic-value name="rendered" data-bound-to="${false}"></e-form-dynamic-value>
+              <div data-actions>
+                <button
+                  type="button" data-autofocus
+                  data-request-url="${'/api/projects/' + project.id + '/seo/audit?env=' + env.id}"
+                  data-request-method="POST"
+                  data-request-headers="${deployerHeaders}"
+                  data-response-name="auditJobResponse"
+                  onclick="closeDialogOf(this); this.form.submit(this)"
+                  data-actions-on-response="followJob(auditJobResponse, () => retrigger('#seo-setup-json'))">Check the live site</button>
+              </div>
+              <template is="e-if" data-condition-to-display="${item.issues.length === 0 && item.status === 'done'}">
+                <p data-notice="ok">No errors or warnings.</p>
+              </template>
+              <template is="e-for-each" data-list-to-iterate="${item.groups}" data-item-name="g">
+                <div data-issue-group>
+                  <b data-text="${g.name + '  '}"></b>
+                  <span data-muted data-text="${[g.errors ? g.errors + ' error(s)' : '', g.warnings ? g.warnings + ' warning(s)' : ''].filter(Boolean).join(', ')}"></span>
+                  <template is="e-for-each" data-list-to-iterate="${g.items}" data-item-name="text">
+                    <span data-issue-line data-text="${text}"></span>
+                  </template>
+                  <template is="e-if" data-condition-to-display="${g.more > 0}">
+                    <span data-muted data-text="${'and ' + g.more + ' more in the full report'}"></span>
+                  </template>
+                </div>
+              </template>
+            </form>
+          </template>
+
+          <div data-dialog-foot>
+            <button type="button" onclick="closeDialogOf(this)">Close</button>
+          </div>
+        </dialog>
+      </div>
+    </template>
+  </div>
+
+  <template is="e-reusable" id="verify-google-template" data-object-name="r" data-insert-into="#verify-google">
+    <div data-notice>
+      <b>Add this record at DigitalOcean (Networking → Domains), then press the button again:</b>
+      <dl data-kv>
+        <dt>type</dt><dd data-text="${r.record.type}"></dd>
+        <dt>hostname</dt><dd data-text="${r.record.hostname}"></dd>
+        <dt data-text="${r.record.type === 'TXT' ? 'value' : 'alias of'}"></dt><dd data-text="${r.record.value}"></dd>
+      </dl>
+      <span data-muted>New records usually show within minutes. Select a value to copy it.</span>
+    </div>
+  </template>
+  <template is="e-reusable" id="verify-bing-template" data-object-name="r" data-insert-into="#verify-bing">
+    <div data-notice>
+      <b>Add this record at DigitalOcean (Networking → Domains), then press the button again:</b>
+      <dl data-kv>
+        <dt>type</dt><dd data-text="${r.record.type}"></dd>
+        <dt>hostname</dt><dd data-text="${r.record.hostname}"></dd>
+        <dt data-text="${r.record.type === 'TXT' ? 'value' : 'alias of'}"></dt><dd data-text="${r.record.value}"></dd>
+      </dl>
+      <span data-muted>New records usually show within minutes. Select a value to copy it.</span>
+    </div>
+  </template>
+</template>
+</template>
+</template>

@@ -1,0 +1,54 @@
+<section data-screen>
+  <div data-heading>
+    <h1 data-title>Settings</h1>
+    <span data-muted>stored in data/deployer.sqlite on this machine; tokens and keys are never shown again</span>
+  </div>
+
+  <e-json
+    data-src="/api/settings"
+    data-response-name="settingsResponse"
+    data-actions-on-response="
+      if (responseOk(settingsResponse)) {
+        mapToTemplate('#settings-template', settingsResponse.body)
+      }
+    " data-ajax-icon="#loading-settings-1">
+  </e-json>
+  <term-spinner id="loading-settings-1">loading…</term-spinner>
+  <div id="settings"></div>
+
+  <template is="e-reusable" id="settings-template" data-object-name="settings" data-insert-into="#settings">
+    <form is="e-form" data-settings>
+      <h2 data-subheading>Defaults</h2>
+      <label data-field>Let's Encrypt email for new environments
+        <input data-autofocus name="default_le_email" value="${settings.default_le_email || ''}" placeholder="you@example.com" autocomplete="off">
+      </label>
+
+      <h2 data-subheading>Projects and libraries</h2>
+      <label data-field>"Add project" starts in
+        <input name="projects_dir" value="${settings.projects_dir || ''}" placeholder="~/my-projects" autocomplete="off">
+      </label>
+      <p data-muted>Local checkouts the Libraries page copies from (empty = next to the deployer: ../nodes.js, ../EHTML, ../e-ui, ../e-pages).</p>
+      <label data-field>nodes <input name="nodes_path" value="${settings.nodes_path || ''}" placeholder="../nodes.js" autocomplete="off"></label>
+      <label data-field>EHTML <input name="ehtml_path" value="${settings.ehtml_path || ''}" placeholder="../EHTML" autocomplete="off"></label>
+      <label data-field>e-ui <input name="eui_path" value="${settings.eui_path || ''}" placeholder="../e-ui" autocomplete="off"></label>
+      <label data-field>e-dev <input name="e_dev_path" value="${settings.e_dev_path || ''}" placeholder="../e-pages" autocomplete="off"></label>
+
+      <div data-actions>
+        <button
+          type="button"
+          data-request-url="/api/settings"
+          data-request-method="PUT"
+          data-request-headers="${deployerHeaders}"
+          data-response-name="saveResponse"
+          data-button-ajax-text="Saving…"
+          onclick="this.form.submit(this)"
+          data-actions-on-response="
+            if (responseOk(saveResponse, 'Settings saved')) {
+              reload()
+            }
+          ">Save settings</button>
+
+      </div>
+    </form>
+  </template>
+</section>

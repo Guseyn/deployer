@@ -1,0 +1,80 @@
+<template data-layout="project/layout">
+<section data-screen data-needs-env>
+  <div data-heading>
+    <h1 data-title>Certificate</h1>
+    <span data-muted>what the site serves now, and certbot's files on the server</span>
+  </div>
+  <form is="e-form" data-actions>
+    <button type="button" data-autofocus onclick="retrigger('#certificates-json')">Refresh</button>
+    <input type="hidden" name="mode" value="renew">
+    <button
+      type="button"
+      data-request-url="${'/api/envs/' + env.id + '/setup/certificate'}"
+      data-request-method="POST"
+      data-request-headers="${deployerHeaders}"
+      data-response-name="renewResponse"
+      onclick="confirmAction('Run certbot renew on ' + env.name + '? It only renews certificates that are due (under 30 days left), then restarts the app.', 'Renew').then(ok => ok && this.form.submit(this))"
+      data-actions-on-response="followJob(renewResponse, () => retrigger('#certificates-json'))">Renew now</button>
+  </form>
+
+  <e-json
+    id="certificates-json"
+    data-reusable
+    data-src="${'/api/envs/' + env.id + '/certificates'}"
+    data-response-name="certificatesResponse"
+    data-actions-on-response="
+      if (responseOk(certificatesResponse)) {
+        mapToTemplate('#certificates-template', certificatesResponse.body)
+      }
+    " data-ajax-icon="#loading-project-certificate-1">
+  </e-json>
+  <term-spinner id="loading-project-certificate-1">loading…</term-spinner>
+  <p id="certificates"><span data-muted>Loading… (ssh to the droplet)</span></p>
+
+  <template is="e-reusable" id="certificates-template" data-object-name="r" data-insert-into="#certificates">
+    <template is="e-if" data-condition-to-display="${!r.domain}">
+      <p data-notice="warn">No domain yet: Setup → step 2. Only the files on the server are shown.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${Boolean(r.missingDir)}">
+      <p data-notice="warn">No <code>ssl/live</code> folder on the server yet: issue the certificate in Setup → step 8.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${r.renewalCron.length > 0}">
+      <p data-notice="ok" data-text="${'Renewal is scheduled (cron): ' + r.renewalCron.join(' · ')}"></p>
+    </template>
+    <template is="e-if" data-condition-to-display="${r.renewalCron.length === 0}">
+      <p data-notice="warn">No renewal cron job found. Let's Encrypt certificates last 90 days: issue the certificate from Setup → step 8, which installs it.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${r.certificates.length === 0}">
+      <p data-empty>No certificates found.</p>
+    </template>
+
+    <template is="e-for-each" data-list-to-iterate="${r.certificates}" data-item-name="c">
+      <div data-card>
+        <div data-toolbar>
+          <b data-text="${c.label}"></b>
+          <span data-pill
+            data-status="${c.status === 'unreachable' ? 'down' : c.daysLeft === null || c.daysLeft === undefined ? 'todo' : c.daysLeft < 0 ? 'down' : c.daysLeft < 14 ? 'warn' : 'up'}"
+            data-text="${c.status === 'unreachable' ? 'unreachable' : c.daysLeft === null || c.daysLeft === undefined ? (c.status || 'unknown') : c.daysLeft < 0 ? 'expired ' + (-c.daysLeft) + ' days ago' : c.daysLeft + ' days left'}"></span>
+          <template is="e-if" data-condition-to-display="${c.source === 'live'}">
+            <span data-pill data-status="${c.isTrusted ? 'up' : 'down'}" data-text="${c.isTrusted ? 'trusted by browsers' : 'not trusted'}"></span>
+          </template>
+        </div>
+        <span data-muted data-text="${c.source === 'live' ? 'What visitors get now (port 443)' : 'On the server: ' + c.file}"></span>
+        <template is="e-if" data-condition-to-display="${Boolean(c.error)}">
+          <p data-notice="error" data-text="${c.error}"></p>
+        </template>
+        <template is="e-if" data-condition-to-display="${!c.error}">
+          <dl data-kv>
+            <dt>issuer</dt><dd data-text="${c.issuer || '—'}"></dd>
+            <dt>subject</dt><dd data-text="${c.subject || '—'}"></dd>
+            <dt>valid from</dt><dd data-text="${formatDate(c.validFrom)}"></dd>
+            <dt>valid to</dt><dd data-text="${formatDate(c.validTo)}"></dd>
+            <dt>names</dt><dd data-text="${(c.subjectAltNames || []).join(', ') || '—'}"></dd>
+            <dt>why not trusted</dt><dd data-text="${c.source === 'live' && !c.isTrusted && c.trustError ? c.trustError : '—'}"></dd>
+          </dl>
+        </template>
+      </div>
+    </template>
+  </template>
+</section>
+</template>

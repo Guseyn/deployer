@@ -9,6 +9,8 @@ import {
   listScripts, getScript, upsertScript, syncScriptRows, isGenerated, DEFAULT_SCRIPTS
 } from '#web-app/lib/scripts.js'
 import { runScriptFile } from '#web-app/lib/runScript.js'
+import { seoContext } from '#web-app/lib/seo/context.js'
+import { notifySearchEngines } from '#web-app/lib/seo/deploy.js'
 
 function scriptView(project, row) {
   const abs = path.join(project.path, row.file)
@@ -104,7 +106,20 @@ export default {
     if (/setup-droplet-ssh/.test(row.file)) {
       throw new HttpError(400, 'This one needs the droplet password: run it from Setup → step 3')
     }
-    const job = runScriptFile({ project, env, script: row })
+    // A deploy (Git pull, Restart app) of an environment with a domain also tells
+    // search engines which public pages changed (IndexNow; SEO setup → step 6)
+    const deploys = env && env.domain && /-(git-pull|rerun-app)\.sh$/.test(row.file)
+    const after = deploys
+      ? async (log) => {
+        // only for the environment SEO is about (prod by default), never a staging copy
+        const seo = seoContext(project.id)
+        if (seo.env && seo.env.id === env.id) {
+          log('')
+          await notifySearchEngines({ project, config: seo.config, origin: seo.origin, log })
+        }
+      }
+      : undefined
+    const job = runScriptFile({ project, env, script: row, after })
     return { job }
   }),
 

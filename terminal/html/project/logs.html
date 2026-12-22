@@ -1,0 +1,103 @@
+<template data-layout="project/layout">
+<section data-screen data-needs-env>
+  <div data-heading>
+    <h1 data-title>Logs</h1>
+    <span data-muted>output.log of the app, on the server or inside the container</span>
+  </div>
+
+  <form is="e-form" data-toolbar id="logs-form">
+    <label>lines
+      <select name="lines" data-is-query-param="true" onchange="document.querySelector('#logs-refresh').click()">
+        <option>100</option><option selected>500</option><option>2000</option>
+      </select>
+    </label>
+    <label>show
+      <select name="errorsOnly" data-is-query-param="true" onchange="document.querySelector('#logs-refresh').click()">
+        <option value="false">all lines</option>
+        <option value="true">errors only</option>
+      </select>
+    </label>
+    <label>search
+      <input name="search" data-is-query-param="true" placeholder="plain text" autocomplete="off"
+        onkeydown="if (event.key === 'Enter') { event.preventDefault(); document.querySelector('#logs-refresh').click() }">
+    </label>
+    <button
+      type="button"
+      id="logs-refresh"
+      data-autofocus
+      data-request-url="${'/api/envs/' + env.id + '/logs'}"
+      data-request-method="GET"
+      data-response-name="logsResponse"
+      data-ajax-icon="#logs-loading"
+      onclick="this.form.submit(this)"
+      data-actions-on-response="
+        if (responseOk(logsResponse)) {
+          mapToTemplate('#logs-template', logsResponse.body)
+          const box = document.querySelector('#logs [data-log-box]')
+          if (box) { box.scrollTop = box.scrollHeight }
+        }
+      ">Refresh</button>
+    <!-- named, as e-form wants every field; it only goes in a GET's (unsent) body -->
+    <term-auto-refresh data-seconds="5" data-action="const b = document.querySelector('#logs-refresh'); if (b && !b.hasAttribute('data-request-in-progress')) { b.click() }">
+      <label><input type="checkbox" name="autoRefresh"> auto 5s</label>
+    </term-auto-refresh>
+    <button type="button" onclick="
+      apiOrToast('GET', '/api/envs/' + env.id + '/logs/setup-plan')
+        .then(plan => plan && reviewChanges({
+          title: 'Set up output.log',
+          intro: 'A small script creates output.log in the app folder on the server; the compose file mounts it into the container.',
+          files: plan.files,
+          notes: (plan.appWritesLogFile ? [] : ['primary.js does not seem to pass logFile to nodes yet: add logFile: ./output.log to its cluster/runtime options, or the file stays empty.']).concat(plan.notes || []),
+          confirmText: 'Write and run'
+        }))
+        .then(paths => paths && apiOrToast('POST', '/api/envs/' + env.id + '/logs/setup', { paths }))
+        .then(result => result && (result.job ? openJob(result.job.id, () => document.querySelector('#logs-refresh').click()) : toast('success', 'Files written')))
+    ">Set up log file</button>
+    <term-spinner id="logs-loading">loading logs over ssh…</term-spinner>
+  </form>
+
+  <e-json
+    data-src="${'/api/envs/' + env.id + '/logs?lines=500&errorsOnly=false'}"
+    data-response-name="firstLogsResponse"
+    data-ajax-icon="#logs-loading"
+    data-actions-on-response="
+      if (responseOk(firstLogsResponse)) {
+        mapToTemplate('#logs-template', firstLogsResponse.body)
+        const box = document.querySelector('#logs [data-log-box]')
+        if (box) { box.scrollTop = box.scrollHeight }
+      }
+    ">
+  </e-json>
+
+  <div id="logs"></div>
+  <template is="e-reusable" id="logs-template" data-object-name="logs" data-insert-into="#logs">
+    <template is="e-if" data-condition-to-display="${!logs.exists}">
+      <div data-notice="warn">
+        <p>No <code>output.log</code> on the server or in the container. nodes apps write it when <code>primary.js</code> passes <code>logFile</code>; the compose file should mount it so it survives rebuilds.</p>
+        <p>Use <b>[ Set up log file ]</b> above.</p>
+      </div>
+    </template>
+    <template is="e-if" data-condition-to-display="${logs.exists && logs.source === 'container'}">
+      <div data-notice>
+        <p>Reading <code data-text="${logs.file}"></code> inside the container: it's lost on rebuild.</p>
+        <p><b>[ Set up log file ]</b> above keeps it on the server.</p>
+      </div>
+    </template>
+    <template is="e-if" data-condition-to-display="${logs.source === 'docker'}">
+      <div data-notice>
+        <p>The app writes no <code>output.log</code>, so this is what the container printed (<code>docker logs</code>): it's lost when the container is recreated.</p>
+        <p>nodes apps write <code>output.log</code> when <code>cluster()</code> gets <code>logFile</code> (in prod); <b>[ Set up log file ]</b> above mounts it on the server.</p>
+      </div>
+    </template>
+    <p data-muted data-text="${[
+      logs.source === 'docker' ? 'docker logs ' + logs.file : logs.file,
+      logs.sizeInBytes !== undefined ? formatBytes(logs.sizeInBytes) : null,
+      logs.linesCount !== undefined ? logs.linesCount.toLocaleString() + ' lines' : null,
+      logs.modifiedAt ? 'modified ' + timeAgo(logs.modifiedAt) : null,
+      logs.container ? 'container ' + logs.container.name + ': ' + logs.container.status : null
+    ].filter(Boolean).join(' · ')}"></p>
+    <pre data-log-box tabindex="0" data-text="${logs.lines.length ? logs.lines.join('\n') : '(nothing to show)'}"></pre>
+  </template>
+
+</section>
+</template>

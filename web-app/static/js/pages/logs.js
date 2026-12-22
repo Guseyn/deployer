@@ -61,9 +61,11 @@ async function loadLogs(button, { quietErrors = false } = {}) {
     } else {
       notice.innerHTML = result.source === 'container'
         ? `<div data-notice>Reading <code>${h(result.file)}</code> inside the container: it's lost on rebuild. <button data-ghost onclick="setupLogFile(this)">Keep it on the server</button></div>`
-        : ''
+        : result.source === 'docker'
+          ? `<div data-notice>The app writes no <code>output.log</code>, so this is what the container printed (<code>docker logs</code>): it's lost when the container is recreated. nodes apps write <code>output.log</code> when <code>cluster()</code> gets <code>logFile</code>. <button data-ghost onclick="setupLogFile(this)">Set up log file</button></div>`
+          : ''
       meta.innerHTML = [
-        `<span data-mono>${h(result.file)}</span>`,
+        `<span data-mono>${h(result.source === 'docker' ? `docker logs ${result.file}` : result.file)}</span>`,
         result.sizeInBytes !== undefined ? formatBytes(result.sizeInBytes) : null,
         result.linesCount !== undefined ? `${result.linesCount.toLocaleString()} lines` : null,
         result.modifiedAt ? `modified ${timeAgo(result.modifiedAt)}` : null,

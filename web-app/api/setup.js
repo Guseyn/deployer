@@ -19,6 +19,8 @@ import { planScripts, writePlanned } from '#web-app/lib/scriptTemplates.js'
 import { planCompose } from '#web-app/lib/composeTemplates.js'
 import { syncScriptRows, scriptFileName, DEFAULT_SCRIPTS } from '#web-app/lib/scripts.js'
 import { runScriptFile } from '#web-app/lib/runScript.js'
+import { startJob } from '#web-app/lib/jobs.js'
+import { remoteArgs, runRemote } from '#web-app/lib/ssh.js'
 import { get } from '#web-app/db/open.js'
 import { envView } from '#web-app/api/envs.js'
 
@@ -132,9 +134,10 @@ export default {
   }),
 
   /* ── 2. Domain ───────────────────────────────────────────────── */
-  /** Saves domain + email; with preview: true returns the env file diff without writing */
-  saveDomain: handler(({ params, body }) => {
+  /** Saves domain + email; with preview (body.preview or ?preview=1) returns the env file diff without writing */
+  saveDomain: handler(({ params, body, queries }) => {
     const { env, project } = context(params.id)
+    const preview = Boolean(body.preview) || queries.preview === '1'
     const domain = String(body.domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')
     const email = String(body.leEmail || '').trim()
     if (!DOMAIN_PATTERN.test(domain)) {
@@ -149,15 +152,15 @@ export default {
     if (config) {
       const next = withDomain(config, domain, path.posix.dirname(rel))
       diff = diffText(JSON.stringify(config, null, 2) + '\n', JSON.stringify(next, null, 2) + '\n')
-      if (!body.preview) {
+      if (!preview) {
         writeEnvConfig(project, env, next)
       }
     }
-    if (!body.preview) {
+    if (!preview) {
       updateEnvironment(env.id, { domain, le_email: email || env.le_email })
       saveItemData(env.id, 'domain', { domain })
     }
-    return { domain, envFile: rel, envFileExists: Boolean(config), diff, preview: Boolean(body.preview) }
+    return { domain, envFile: rel, envFileExists: Boolean(config), diff, preview }
   }),
 
   checkDns: handler(async ({ params }) => {
@@ -167,24 +170,31 @@ export default {
     }
     const result = await verifyDomainPointsTo(env.domain, env.droplet_ip)
     const r = result.records
+    const from = result.source === 'registry' ? '' : ' (public resolvers: the registry did not answer)'
     const lines = [
       {
         ok: result.nsOk,
         label: 'Nameservers are DigitalOcean\'s',
-        actual: r.ns.length ? r.ns.join(', ') : (r.nsError ? `no answer (${r.nsError})` : 'none'),
-        expected: DO_NAMESERVERS.join(', ')
+        actual: (r.ns.length ? r.ns.join(', ') : (r.nsError ? `no answer (${r.nsError})` : 'none')) + from,
+        expected: DO_NAMESERVERS.join(', '),
+        note: result.notes.ns
       },
       {
         ok: result.apexOk,
         label: `${env.domain} → droplet`,
         actual: r.a.length ? r.a.join(', ') : 'no A record',
-        expected: env.droplet_ip || '(no droplet IP yet)'
+        expected: env.droplet_ip || '(no droplet IP yet)',
+        note: result.notes.apex
       },
       {
         ok: result.wwwOk,
         label: `www.${env.domain} → droplet`,
-        actual: r.wwwA.length ? r.wwwA.join(', ') : (r.wwwCname.length ? `CNAME ${r.wwwCname.join(', ')}` : 'no record'),
-        expected: env.droplet_ip || '(no droplet IP yet)'
+        actual: [
+          r.wwwCname.length ? `CNAME ${r.wwwCname.join(', ')}` : '',
+          r.wwwA.length ? r.wwwA.join(', ') : (r.wwwCname.length ? '' : 'no record')
+        ].filter(Boolean).join(' → '),
+        expected: env.droplet_ip || '(no droplet IP yet)',
+        note: result.notes.www
       }
     ]
     const ok = lines.every(l => l.ok)
@@ -264,15 +274,36 @@ export default {
     return { added: true, message: result.code === 0 ? 'Deploy key added (read-only)' : 'The key was already added' }
   }),
 
-  /* ── 5. Compose files ────────────────────────────────────────── */
+  /* ── 5. Docker ───────────────────────────────────────────────── */
+  /** Checks Docker and docker compose on the server; installs them with Docker's official script when missing */
+  setupDocker: handler(({ params }) => {
+    const { env, project, server } = context(params.id)
+    requireServer(server)
+    const job = startJob({
+      projectId: project.id,
+      envId: env.id,
+      action: 'setup:docker',
+      title: `${env.name}: Docker on the server`,
+      work: async (log, j) => {
+        log(`$ ssh ${server.user || 'root'}@${server.host}: check Docker, install it if missing`)
+        await j.exec('ssh', remoteArgs(server, DOCKER_SCRIPT, { asRoot: true }))
+        const versions = await runRemote(server, 'docker --version; docker compose version', { timeoutMs: 25000, asRoot: true })
+        const [dockerVersion, composeVersion] = versions.stdout.trim().split('\n')
+        setItem(env.id, 'docker', 'done', { docker: dockerVersion || '', compose: composeVersion || '', at: new Date().toISOString() })
+      }
+    })
+    return { job }
+  }),
+
+  /* ── 6. Compose files ────────────────────────────────────────── */
   composePlan: handler(({ params }) => {
     const { env, project } = context(params.id)
-    return planCompose(project, env)
+    return composePlanWithScripts(project, env)
   }),
 
   composeWrite: handler(({ params, body }) => {
     const { env, project } = context(params.id)
-    const plan = planCompose(project, env)
+    const plan = composePlanWithScripts(project, env)
     const written = writePlanned(project.path, plan.files, body.paths || plan.files.filter(f => f.selected).map(f => f.path))
     // remember the names the scripts use
     const ctxFiles = plan.files.map(f => f.path)
@@ -290,10 +321,13 @@ export default {
     if (appCompose && fs.existsSync(path.join(project.path, appCompose))) {
       setItem(env.id, 'compose', 'done', { files: written })
     }
+    if (written.some(f => /remote-.*\.sh$/.test(f))) {
+      syncScriptRows(project)
+    }
     return { written }
   }),
 
-  /* ── 6. First run · 7. Certificate ───────────────────────────── */
+  /* ── 7. First run · 8. Certificate ───────────────────────────── */
   runApp: handler(({ params }) => {
     const { env, project, server } = context(params.id)
     requireServer(server)
@@ -360,3 +394,37 @@ export default {
   defaults: handler(() => ({ scripts: DEFAULT_SCRIPTS }))
 }
 
+/**
+ * The compose files, plus the deployer's own scripts that would change with
+ * them (they name the compose files: COMPOSE_FILE, certbot-entry.sh). Only
+ * status "changed", generated by the deployer: never hand-written or new ones.
+ */
+function composePlanWithScripts(project, env) {
+  const plan = planCompose(project, env)
+  if (!env.droplet_ip) {
+    return plan
+  }
+  const scripts = planScripts(project, env)
+    .filter(f => f.status === 'changed')
+    .map(f => ({ ...f, why: `${f.why ? f.why + ' · ' : ''}a deployer script that runs these files` }))
+  return { ...plan, files: [...plan.files, ...scripts] }
+}
+
+// Step 5. DigitalOcean's Docker image has Docker already; on a plain Ubuntu
+// droplet Docker's convenience script (get.docker.com, the documented way for
+// a fresh server) installs Docker Engine with the compose plugin.
+const DOCKER_SCRIPT = `
+if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
+  echo "✓ Docker is already installed"
+else
+  echo "📦 Installing Docker with Docker's script (get.docker.com)…"
+  command -v curl >/dev/null || (apt-get update -qq && apt-get install -y -qq curl >/dev/null)
+  curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
+  sh /tmp/get-docker.sh
+  rm -f /tmp/get-docker.sh
+fi
+systemctl enable --now docker >/dev/null 2>&1 || true
+echo "✓ $(docker --version)"
+echo "✓ $(docker compose version)"
+docker info --format '✓ the Docker daemon runs ({{.ServerVersion}}, {{.NCPU}} CPUs, {{.Driver}} storage)'
+`

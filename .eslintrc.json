@@ -15,7 +15,8 @@
   "ignorePatterns": [
     "nodes/",
     "web-app/static/js/ehtml/",
-    "web-app/static/js/e-ui/"
+    "web-app/static/js/e-ui/",
+    "termdom/"
   ],
   "rules": {
     "indent": ["error", 2, { "SwitchCase": 1 }],

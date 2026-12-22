@@ -86,8 +86,8 @@ export default {
     })
   }),
 
-  /** Writes the db block (+ the CA file) into the env file; preview: true only returns the diff */
-  save: handler(({ params, body }) => {
+  /** Writes the db block (+ the CA file) into the env file; preview (body.preview or ?preview=1) only returns the diff */
+  save: handler(({ params, body, queries }) => {
     required(body, 'url')
     const { env, project } = context(params.id)
     const db = parseDatabaseUrl(body.url)
@@ -113,7 +113,7 @@ export default {
     // the diff hides the password
     const mask = (t) => db.password ? t.split(JSON.stringify(db.password)).join('"••••"') : t
     const result = { envFile: envFileOf(project, env), diff: diffText(mask(oldText), mask(newText)), caFile: ca ? caRel : null }
-    if (body.preview) {
+    if (body.preview || queries.preview === '1') {
       return { ...result, preview: true }
     }
     writeEnvConfig(project, env, next)

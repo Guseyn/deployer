@@ -1,0 +1,121 @@
+<template data-layout="project/layout">
+<section data-screen data-needs-env>
+  <div data-heading>
+    <h1 data-title>Processes</h1>
+    <span data-muted>the app container's processes and the droplet's resources</span>
+  </div>
+  <div data-toolbar>
+    <button type="button" data-autofocus id="processes-refresh" onclick="retrigger('#processes-json')">Refresh</button>
+    <term-auto-refresh data-seconds="10" data-action="retrigger('#processes-json')">
+      <label><input type="checkbox"> auto 10s</label>
+    </term-auto-refresh>
+  </div>
+
+  <e-json
+    id="processes-json"
+    data-reusable
+    data-src="${'/api/envs/' + env.id + '/processes'}"
+    data-response-name="processesResponse"
+    data-actions-on-response="
+      if (responseOk(processesResponse)) {
+        mapToTemplate('#processes-template', processesResponse.body)
+      }
+    " data-ajax-icon="#loading-project-processes-1">
+  </e-json>
+  <term-spinner id="loading-project-processes-1">loading…</term-spinner>
+  <p id="processes"><span data-muted>Loading… (ssh to the droplet)</span></p>
+
+  <template is="e-reusable" id="processes-template" data-object-name="r" data-insert-into="#processes">
+    <div data-toolbar>
+      <span data-pill data-status="${r.isPrimaryRunning ? 'up' : 'down'}" data-text="${'primary ' + (r.isPrimaryRunning ? 'running' : 'not running')}"></span>
+      <span data-pill data-status="${r.numberOfWorkers > 0 ? 'up' : 'warn'}" data-text="${r.numberOfWorkers + ' worker' + (r.numberOfWorkers === 1 ? '' : 's')}"></span>
+      <span data-pill data-status="${r.app && /^up/i.test(r.app.status) ? 'up' : 'down'}" data-text="${r.app ? r.app.name + ': ' + r.app.status : 'app container not found'}"></span>
+      <template is="e-if" data-condition-to-display="${Boolean(r.app && r.app.restarts)}">
+        <span data-pill data-status="warn" data-text="${(r.app && r.app.restarts) + ' restart(s)'}"></span>
+      </template>
+    </div>
+
+    <div data-stats>
+      <div data-stat>
+        <span data-k>droplet</span>
+        <span data-v data-text="${r.host.hostname || '—'}"></span>
+        <span data-muted data-text="${r.host.os || ''}"></span>
+      </div>
+      <div data-stat>
+        <span data-k>cpu load 1·5·15 min</span>
+        <span data-v data-text="${r.host.loadAverage.length ? r.host.loadAverage.map(n => n.toFixed(2)).join(' · ') : '—'}"></span>
+        <span data-muted data-text="${(r.host.cpus || '?') + ' cpu' + (r.host.cpus === 1 ? '' : 's')}"></span>
+      </div>
+      <div data-stat>
+        <span data-k>memory</span>
+        <span data-v data-text="${r.host.totalMemoryInBytes && r.host.availableMemoryInBytes !== null ? formatBytes(r.host.totalMemoryInBytes - r.host.availableMemoryInBytes) + ' / ' + formatBytes(r.host.totalMemoryInBytes) : '—'}"></span>
+        <span data-muted data-text="${r.host.availableMemoryInBytes !== null ? formatBytes(r.host.availableMemoryInBytes) + ' available' : ''}"></span>
+      </div>
+      <div data-stat>
+        <span data-k>disk</span>
+        <span data-v data-text="${r.host.diskUsedInBytes !== null ? formatBytes(r.host.diskUsedInBytes) + ' / ' + formatBytes(r.host.diskTotalInBytes) : '—'}"></span>
+        <span data-muted data-text="${r.host.diskFreeInBytes !== null ? formatBytes(r.host.diskFreeInBytes) + ' free' : ''}"></span>
+      </div>
+      <div data-stat>
+        <span data-k>uptime</span>
+        <span data-v data-text="${r.host.uptime || '—'}"></span>
+        <span data-muted data-text="${r.host.docker ? 'Docker ' + r.host.docker : ''}"></span>
+      </div>
+      <template is="e-if" data-condition-to-display="${Boolean(r.app)}">
+        <div data-stat>
+          <span data-k>app container</span>
+          <span data-v data-text="${r.app ? (r.app.cpu || '—') + ' cpu' : ''}"></span>
+          <span data-muted data-text="${r.app ? (r.app.memory || '') + (r.app.startedAt ? ' · started ' + timeAgo(r.app.startedAt) : '') : ''}"></span>
+        </div>
+      </template>
+    </div>
+
+    <h2 data-subheading data-text="${'Processes in ' + (r.app ? r.app.name : 'the app container')}"></h2>
+    <template is="e-if" data-condition-to-display="${Boolean(r.psError)}">
+      <p data-notice="warn" data-text="${r.psError}"></p>
+    </template>
+    <template is="e-if" data-condition-to-display="${r.processes.length === 0}">
+      <p data-empty>No processes (is the container running?)</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${r.processes.length > 0}">
+      <table data-table>
+        <thead><tr><th>Role</th><th>PID</th><th>PPID</th><th>CPU%</th><th>Mem%</th><th>RSS</th><th>Uptime</th><th>Command</th></tr></thead>
+        <tbody>
+          <template is="e-for-each" data-list-to-iterate="${r.processes}" data-item-name="p">
+            <tr>
+              <td><span data-pill data-status="${p.role === 'primary' || p.role === 'worker' ? 'up' : ''}" data-text="${p.role}"></span></td>
+              <td data-text="${p.pid}"></td>
+              <td data-text="${p.ppid}"></td>
+              <td data-text="${p.cpu}"></td>
+              <td data-text="${p.mem}"></td>
+              <td data-text="${formatBytes(p.rssInBytes)}"></td>
+              <td data-text="${p.uptime}"></td>
+              <td data-text="${p.command}"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+
+    <h2 data-subheading>Containers on the droplet</h2>
+    <template is="e-if" data-condition-to-display="${r.containers.length === 0}">
+      <p data-empty>No containers.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${r.containers.length > 0}">
+      <table data-table>
+        <thead><tr><th>Name</th><th>State</th><th>Status</th><th>Image</th></tr></thead>
+        <tbody>
+          <template is="e-for-each" data-list-to-iterate="${r.containers}" data-item-name="c">
+            <tr>
+              <td data-text="${c.name}"></td>
+              <td><span data-pill data-status="${c.state === 'running' ? 'up' : c.state === 'exited' ? 'down' : 'warn'}" data-text="${c.state}"></span></td>
+              <td data-text="${c.status}"></td>
+              <td data-text="${c.image}"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+  </template>
+</section>
+</template>

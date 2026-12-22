@@ -24,17 +24,29 @@ export function logsScript({ workDir, container, lines = 100, search = '', error
   ].filter(Boolean)
   // with a filter, look through a bigger tail of the file, then keep the last n matches
   const pipeline = filters.length ? `tail -n 200000 | ${filters.join(' | ')} | tail -n ${n}` : `tail -n ${n}`
+  // output.log (host, then container) when it has something; otherwise what the container
+  // printed (docker logs), e.g. an app that logs only to stdout; an empty output.log last
+  const dockerTail = filters.length ? 200000 : n
   return `${findContainer({ workDir, container })}
-if [ -f "$WORK/output.log" ]; then
+if [ -s "$WORK/output.log" ]; then
   echo "@@SOURCE host $WORK/output.log"
   echo "@@META $(stat -c '%s %Y' "$WORK/output.log") $(wc -l < "$WORK/output.log")"
   echo "@@LINES"
   cat "$WORK/output.log" | ${pipeline} || true
-elif [ -n "$C" ] && [ "$(docker inspect -f '{{.State.Running}}' "$C")" = "true" ] && docker exec "$C" test -f output.log 2>/dev/null; then
+elif [ -n "$C" ] && [ "$(docker inspect -f '{{.State.Running}}' "$C")" = "true" ] && docker exec "$C" test -s output.log 2>/dev/null; then
   echo "@@SOURCE container $(docker inspect -f '{{.Name}}' "$C" | tr -d /):$(docker inspect -f '{{.Config.WorkingDir}}' "$C")/output.log"
   echo "@@META $(docker exec "$C" stat -c '%s %Y' output.log) $(docker exec "$C" sh -c 'wc -l < output.log')"
   echo "@@LINES"
   docker exec "$C" cat output.log | ${pipeline} || true
+elif [ -n "$C" ]; then
+  echo "@@SOURCE docker $(docker inspect -f '{{.Name}}' "$C" | tr -d /)"
+  echo "@@CONTAINER $(docker inspect -f '{{.Name}} {{.State.Status}}' "$C" | tr -d /)"
+  echo "@@LINES"
+  docker logs --tail ${dockerTail} "$C" 2>&1 | sed 's/\\x1b\\[[0-9;]*m//g' | ${pipeline} || true
+elif [ -f "$WORK/output.log" ]; then
+  echo "@@SOURCE host $WORK/output.log"
+  echo "@@META $(stat -c '%s %Y' "$WORK/output.log") 0"
+  echo "@@LINES"
 else
   echo "@@SOURCE none $WORK/output.log"
   if [ -n "$C" ]; then echo "@@CONTAINER $(docker inspect -f '{{.Name}} {{.State.Status}}' "$C" | tr -d /)"; fi

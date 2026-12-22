@@ -9,6 +9,7 @@ export const ITEMS = [
   { key: 'domain', title: 'Point the domain to DigitalOcean', summary: 'GoDaddy nameservers → DigitalOcean, A records → the droplet' },
   { key: 'ssh', title: 'SSH key for the droplet', summary: 'A key in ~/.ssh so scripts log in without a password' },
   { key: 'git', title: 'GitHub deploy key on the server', summary: 'The server can pull the repository, and has a checkout' },
+  { key: 'docker', title: 'Docker on the server', summary: 'Docker and docker compose on the droplet (installed if missing)' },
   { key: 'compose', title: 'Docker compose files', summary: 'App and certbot compose files for this environment' },
   { key: 'run', title: 'First run', summary: 'Build and start the app (it starts with the temporary certificate)' },
   { key: 'certificate', title: "Let's Encrypt certificate", summary: 'Issue the certificate, install renewal, restart the app' }

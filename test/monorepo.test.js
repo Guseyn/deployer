@@ -69,6 +69,19 @@ test('two apps of one repo: own checkouts, own compose files, scripts next to ea
   assert.match(composeFile.content, /command: \["npm", "run", "docs"\]/)
   assert.ok(!compose.files.some(f => f.path === 'package.json'), 'npm scripts are shared by every app in the folder: not touched')
 
+  // the Docker files sit in the app's folder, next to web-app/; paths in them are relative to it
+  assert.deepEqual(compose.files.map(f => f.path).sort(), [
+    'docs/Dockerfile', 'docs/Dockerfile.dockerignore', 'docs/certbot-entry.sh',
+    'docs/docker-compose.prod.app.yml', 'docs/docker-compose.prod.certbot.yml'
+  ])
+  assert.match(composeFile.content, /context: \.\.\n\s+dockerfile: docs\/Dockerfile/)
+  assert.match(composeFile.content, /- \.\.\/:\/app/)
+  const certbotFile = compose.files.find(f => /\.certbot\.yml$/.test(f.path))
+  assert.match(certbotFile.content, /- \.\/web-app\/ssl:\/etc\/letsencrypt/)
+  assert.match(certbotFile.content, /- \.\/certbot-entry\.sh:/)
+  const runApp = scripts.find(f => f.action === 'run-app')
+  assert.match(runApp.content, /COMPOSE_FILE='docs\/docker-compose\.prod\.app\.yml'/)
+
   // the script finds the project root from its own folder and works in the app's checkout on the server
   writePlanned(docs.path, scripts, paths)
   const bin = fs.mkdtempSync(path.join(path.dirname(repo), 'fake-ssh-'))

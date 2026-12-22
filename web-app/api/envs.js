@@ -12,6 +12,7 @@ import {
 } from '#web-app/lib/state.js'
 import { getChecklist } from '#web-app/lib/checklist.js'
 import { syncScriptRows } from '#web-app/lib/scripts.js'
+import { DEFAULT_BRANCH } from '#web-app/lib/scriptTemplates.js'
 
 const IP_PATTERN = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
 
@@ -31,7 +32,7 @@ export function envView(project, env) {
     appDir: env.app_dir || '',
     defaultAppDir: defaultAppDir(project),
     gitBranch: env.git_branch || '',
-    defaultBranch: project.branch || 'main',
+    defaultBranch: DEFAULT_BRANCH,
     containerName: env.container_name || '',
     composeFile: env.compose_file || '',
     certbotComposeFile: env.certbot_compose_file || '',

@@ -1,0 +1,30 @@
+<term-app data-pages="terminal/html">
+  <header data-topbar>
+    <a data-brand href="/" aria-label="deployer: all projects"><span data-prompt>&gt;</span>deployer<span data-cursor>_</span></a>
+    <nav data-topnav>
+      <a href="/" data-match="^/(project/.*)?$">projects</a>
+      <a href="/libraries" data-match="^/libraries$">libraries</a>
+      <a href="/settings" data-match="^/settings$">settings</a>
+    </nav>
+  </header>
+  <main data-page></main>
+  <footer data-keys>
+    <span><kbd>←↑↓→</kbd> <kbd>tab</kbd> move</span>
+    <span><kbd>enter</kbd> open</span>
+    <span><kbd>space</kbd> expand</span>
+    <span><kbd>esc</kbd> <kbd>backspace</kbd> close / back</span>
+    <span><kbd is="e-kbd" data-action="reload()">r</kbd> reload</span>
+    <span><kbd is="e-kbd" data-action="quit()">q</kbd> quit</span>
+    <kbd is="e-kbd" data-action="quit()" data-trigger-in-inputs hidden>ctrl + c</kbd>
+  </footer>
+</term-app>
+<e-confirm></e-confirm>
+<term-toast data-type="success" data-hide-after-n-seconds="4"></term-toast>
+<term-toast data-type="error" data-hide-after-n-seconds="8"></term-toast>
+<term-toast data-type="info" data-hide-after-n-seconds="4"></term-toast>
+<term-job-log></term-job-log>
+<term-review></term-review>
+<term-arrows data-scope="term-app"></term-arrows>
+<term-back></term-back>
+<term-details-keys></term-details-keys>
+<term-copy></term-copy>

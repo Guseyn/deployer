@@ -25,6 +25,7 @@ function itemState(item) {
     domain: setupEnv.domain,
     ssh: setupEnv.sshKeyPath || (item.status === 'done' ? setupEnv.defaultKeyPath : ''),
     git: d.checkout ? d.checkout : '',
+    docker: d.docker ? d.docker.replace(/^Docker version /, 'Docker ').replace(/,.*$/, '') : '',
     compose: setupEnv.composeFile,
     run: '',
     certificate: d.lastCheck && d.lastCheck.daysLeft !== undefined && d.lastCheck.daysLeft !== null ? `${d.lastCheck.daysLeft} days left` : ''
@@ -173,6 +174,7 @@ function dnsLinesHtml(lines) {
       <span data-elm="${l.ok ? 'ok' : 'bad'}">${l.ok ? '✓' : '✗'}</span>
       <span>${h(l.label)}</span>
       <span data-elm="detail">now: ${h(l.actual)}${l.ok ? '' : ` · expected: ${h(l.expected)}`}</span>
+      ${l.note ? `<span data-elm="detail">cached: ${h(l.note)}</span>` : ''}
     </div>`).join('')}</div>`
 }
 
@@ -199,7 +201,7 @@ function saveDomain(button) {
       if (setupEnv.ip && setupEnv.leEmail) {
         const plan = await apiOrToast('GET', `/api/envs/${Shell.env.id}/setup/scripts/plan?actions=run-certbot`)
         if (plan && plan.files.some(f => f.status === 'new' || f.status === 'changed')) {
-          const written = await generateScriptsFlow({ actions: ['run-certbot'], markDroplet: false, intro: 'The certificate script (step 7) uses the domain and email.' })
+          const written = await generateScriptsFlow({ actions: ['run-certbot'], markDroplet: false, intro: 'The certificate script (step 8) uses the domain and email.' })
           if (written) showSuccessToast('Certificate script written')
         }
       }
@@ -333,6 +335,15 @@ function generateCompose(button) {
 }
 
 /* ── 6. Run · 7. Certificate ─────────────────────────────────────── */
+function setupDocker(button) {
+  return busy(button, async () => {
+    const result = await apiOrToast('POST', `/api/envs/${Shell.env.id}/setup/docker`)
+    if (!result || !result.job) return
+    dlg('docker').close()
+    openJob(result.job.id, { onDone: () => loadSetup() })
+  })
+}
+
 function runApp(button) {
   return busy(button, async () => {
     const result = await apiOrToast('POST', `/api/envs/${Shell.env.id}/setup/run`)
@@ -460,7 +471,7 @@ function saveEnvFile(button) {
 }
 
 Object.assign(window, {
-  openItem, markItem, testDroplet, generateScripts, saveDomain, checkDns, setupSsh, testSsh, setupGit, ghAddKey,
+  openItem, markItem, testDroplet, generateScripts, saveDomain, checkDns, setupSsh, testSsh, setupGit, ghAddKey, setupDocker,
   generateCompose, runApp, checkApp, runCertbot, checkCertificateNow, openServerDetails, saveServerDetails,
   regenerateScripts, removeEnv, openEnvFile, saveEnvFile, generateScriptsFlow
 })

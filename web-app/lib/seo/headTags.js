@@ -22,6 +22,9 @@ const FIELDS = {
   bingVerification: { find: /<meta\b[^>]*\bname=["']msvalidate\.01["'][^>]*>/i, tag: v => `<meta name="msvalidate.01" content="${esc(v)}">` }
 }
 
+// stands in for a removed tag until its line is dropped
+const REMOVED = '\u0000deployer-removed\u0000'
+
 const JSONLD_BLOCK = /[ \t]*<script\b[^>]*type=["']application\/ld\+json["'][^>]*data-seo=["']deployer["'][^>]*>[\s\S]*?<\/script>\n?|[ \t]*<script\b[^>]*data-seo=["']deployer["'][^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\n?/i
 
 export function readHead(html) {
@@ -68,7 +71,7 @@ export function writeHead(html, values) {
   }
   if (values.title !== undefined) {
     if (/<title\b[^>]*>[\s\S]*?<\/title>/i.test(head)) {
-      head = head.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, values.title ? `<title>${esc(values.title)}</title>` : '')
+      head = head.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, values.title ? `<title>${esc(values.title)}</title>` : REMOVED)
     } else if (values.title) {
       insert(`<title>${esc(values.title)}</title>`)
     }
@@ -78,12 +81,13 @@ export function writeHead(html, values) {
     if (values[key] === undefined) continue
     const v = String(values[key]).trim()
     if (FIELDS[key].find.test(head)) {
-      head = head.replace(FIELDS[key].find, v ? FIELDS[key].tag(v) : '')
+      head = head.replace(FIELDS[key].find, v ? FIELDS[key].tag(v) : REMOVED)
     } else if (v) {
       insert(FIELDS[key].tag(v))
     }
   }
-  head = head.replace(/\n[ \t]*\n(?=[ \t]*<)/g, '\n')
+  // a removed tag takes its line with it; blank lines that were already there stay
+  head = head.replace(new RegExp(`\\n[ \\t]*${REMOVED}[ \\t]*(?=\\n)`, 'g'), '').replaceAll(REMOVED, '')
   if (values.jsonLd !== undefined) {
     const text = String(values.jsonLd).trim()
     if (text) {

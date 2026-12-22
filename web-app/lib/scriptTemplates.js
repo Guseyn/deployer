@@ -28,12 +28,19 @@ function readPackageScripts(projectPath) {
 }
 
 /** Everything the templates need, from SQLite + the project's files. Throws on unsafe values. */
+/** The branch an environment deploys when it has none of its own */
+export const DEFAULT_BRANCH = 'main'
+
 export function scriptContext(project, env) {
   const detected = detectedOf(project) || {}
   const config = readEnvConfig(project, env) || {}
   const npm = readPackageScripts(project.path)
   const repo = parseRepoUrl(project.repo_url) || detected.repo || null
   const appRoot = appRootOfEnv(project, env)
+  // the folder with web-app/ (docs in a monorepo, '' at the root): the Docker
+  // files sit there, next to the app, while commands run from package.json's folder
+  const deployDir = appRoot && path.posix.dirname(appRoot) !== '.' ? path.posix.dirname(appRoot) : ''
+  const inDeployDir = name => deployDir ? `${deployDir}/${name}` : name
   const ctx = {
     envName: env.name,
     host: env.droplet_ip || '',
@@ -42,12 +49,16 @@ export function scriptContext(project, env) {
     appDir: env.app_dir || defaultAppDir(project),
     workDir: project.work_dir || '',
     sub: project.sub || '',
-    branch: env.git_branch || project.branch || 'main',
+    // every environment deploys main unless its own branch is set (Setup → server details),
+    // whatever branch the local checkout happens to be on
+    branch: env.git_branch || DEFAULT_BRANCH,
     envFile: envFileOf(project, env),
     appRoot,
+    deployDir,
+    certbotEntry: inDeployDir('certbot-entry.sh'),
     container: env.container_name || `${(project.display_name || project.name).toLowerCase().replace(/[^a-z0-9.-]+/g, '-')}-${env.name}`,
-    composeFile: env.compose_file || `docker-compose.${env.name}.app.yml`,
-    certbotComposeFile: env.certbot_compose_file || `docker-compose.${env.name}.certbot.yml`,
+    composeFile: env.compose_file || inDeployDir(`docker-compose.${env.name}.app.yml`),
+    certbotComposeFile: env.certbot_compose_file || inDeployDir(`docker-compose.${env.name}.certbot.yml`),
     domain: env.domain || config.domain || '',
     leEmail: env.le_email || '',
     tmpKey: (config.tmpKey || `./${appRoot ? appRoot + '/' : ''}ssl/key.tmp.pem`).replace(/^\.\//, ''),
@@ -99,7 +110,7 @@ scp "\${SSH_OPTS[@]}" "${ctx.envFile}" "$SSH_USER@$HOST:$APP_DIR/${ctx.workDir ?
 }
 
 const gitUpdate = `
-echo "🌐 Fetching origin/$BRANCH…"
+echo "🌐 Fetching origin/\${BRANCH}…"
 git fetch -q origin "$BRANCH"
 git reset -q --hard "origin/$BRANCH"
 echo "📌 Now at $(git log -1 --format='%h %s')"`
@@ -146,7 +157,7 @@ if [ ! -f "$TMP_KEY" ] || [ ! -f "$TMP_CERT" ]; then
   openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=localhost" -keyout "$TMP_KEY" -out "$TMP_CERT" 2>/dev/null
 fi
 touch output.log
-echo "🚢 Building and starting $CONTAINER…"
+echo "🚢 Building and starting \${CONTAINER}…"
 docker compose -f "$COMPOSE_FILE" up --build -d --remove-orphans
 docker image prune -f >/dev/null
 docker compose -f "$COMPOSE_FILE" ps
@@ -163,10 +174,10 @@ REMOTE
 # Wildcard certificate (*.domain, DNS challenge at DigitalOcean): CERTBOT_MODE=generate-wildcard ./${path.posix.basename(scriptFileName(ctx.envName, 'run-certbot'))}
 ${remoteStart([['APP_DIR', ctx.appDir], ['WORK_DIR', ctx.workDir], ['CONTAINER', ctx.container], ['CERTBOT_COMPOSE_FILE', ctx.certbotComposeFile], ['DOMAIN', ctx.domain], ['DOMAIN_EMAIL', ctx.leEmail], ['CERTBOT_MODE', '${CERTBOT_MODE:-generate}'], ['APP_ROOT', root]])}${cdWork(ctx)}
 mkdir -p "\${APP_ROOT}.well-known/acme-challenge" "\${APP_ROOT}ssl"
-chmod +x certbot-entry.sh
+chmod +x ${ctx.certbotEntry}
 export DOMAIN DOMAIN_EMAIL CERTBOT_MODE
 
-echo "🔐 Requesting the certificate ($CERTBOT_MODE) for $DOMAIN…"
+echo "🔐 Requesting the certificate ($CERTBOT_MODE) for \${DOMAIN}…"
 docker compose -f "$CERTBOT_COMPOSE_FILE" run --rm certbot
 docker compose -f "$CERTBOT_COMPOSE_FILE" run --rm --entrypoint certbot certbot certificates || true
 
@@ -198,7 +209,7 @@ REMOTE
 KEY_COMMENT="deployer ${ctx.envName} $HOST"
 
 if [ ! -f "$KEY" ]; then
-  echo "🔑 Creating $KEY…"
+  echo "🔑 Creating \${KEY}…"
   mkdir -p "$(dirname "$KEY")" && chmod 700 "$(dirname "$KEY")"
   ssh-keygen -q -t ed25519 -N "" -C "$KEY_COMMENT" -f "$KEY"
 fi
@@ -250,7 +261,7 @@ echo "✓ $(git --version)"
 
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
 if [ ! -f ~/.ssh/"$KEY_NAME" ]; then
-  echo "🔑 Creating the deploy key ~/.ssh/$KEY_NAME…"
+  echo "🔑 Creating the deploy key ~/.ssh/\${KEY_NAME}…"
   ssh-keygen -q -t ed25519 -N '' -C "$KEY_NAME@$(hostname)" -f ~/.ssh/"$KEY_NAME"
 fi
 
@@ -288,11 +299,11 @@ fi
 echo "@@ACCESS ok"
 
 if git -C "$APP_DIR" rev-parse --git-dir >/dev/null 2>&1; then
-  echo "🔄 $APP_DIR exists: fetching $BRANCH…"
+  echo "🔄 $APP_DIR exists: fetching \${BRANCH}…"
   cd "$APP_DIR"
   git remote set-url origin "git@$ALIAS:$REPO_PATH.git"
 else
-  echo "📥 Cloning into ~/$APP_DIR…"
+  echo "📥 Cloning into ~/\${APP_DIR}…"
   mkdir -p "$APP_DIR" && cd "$APP_DIR"
   git init -q
   git remote add origin "git@$ALIAS:$REPO_PATH.git"

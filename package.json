@@ -9,10 +9,11 @@
   },
   "scripts": {
     "start": "node --no-warnings=ExperimentalWarning web-app/main.js",
+    "terminal": "node --no-warnings=ExperimentalWarning terminal/main.js",
     "restart": "node web-app/restart.js",
     "migrate": "node --no-warnings=ExperimentalWarning web-app/runners/migrate.js",
     "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.js'",
-    "lint": "eslint --fix web-app/*.js web-app/api web-app/lib web-app/db web-app/runners",
+    "lint": "eslint --fix web-app/*.js web-app/api web-app/lib web-app/db web-app/runners terminal",
     "nodes:update": "scripts/vendor.sh nodes remote",
     "ehtml:update": "scripts/vendor.sh ehtml remote",
     "eui:update": "scripts/vendor.sh eui remote",
@@ -20,7 +21,9 @@
     "nodes:local:update": "scripts/vendor.sh nodes local",
     "ehtml:local:update": "scripts/vendor.sh ehtml local",
     "eui:local:update": "scripts/vendor.sh eui local",
-    "e-dev:local:update": "E_DEV_PATH=../e-pages scripts/vendor.sh e-dev local"
+    "e-dev:local:update": "E_DEV_PATH=../e-pages scripts/vendor.sh e-dev local",
+    "termdom:update": "scripts/vendor.sh termdom remote",
+    "termdom:local:update": "scripts/vendor.sh termdom local"
   },
   "repository": {
     "type": "git",
@@ -30,7 +33,12 @@
   "license": "MIT",
   "imports": {
     "#nodes/*": "./nodes/*",
-    "#web-app/*": "./web-app/*"
+    "#web-app/*": "./web-app/*",
+    "#ehtml/main": "./web-app/static/js/ehtml/main.js",
+    "#ehtml/*": "./web-app/static/js/ehtml/*",
+    "#e-ui/*": "./web-app/static/js/e-ui/*",
+    "#termdom/*": "./termdom/*",
+    "#term/*": "./terminal/*"
   },
   "browser.importmap": {
     "#ehtml/": "/js/ehtml/",

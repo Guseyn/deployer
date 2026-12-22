@@ -15,7 +15,6 @@ import jobs from '#web-app/api/jobs.js'
 import settings from '#web-app/api/settings.js'
 import libraries from '#web-app/api/libraries.js'
 import seo from '#web-app/api/seo.js'
-import keywords from '#web-app/api/keywords.js'
 
 const STATIC_FOLDER = './web-app/static'
 const NOT_FOUND_PAGE = './web-app/static/html/404.html'
@@ -66,6 +65,7 @@ export default async function routes(config) {
     endpoint('/api/envs/:id/setup/ssh/test', 'POST', setup.testSsh),
     endpoint('/api/envs/:id/setup/git', 'POST', setup.setupGit),
     endpoint('/api/envs/:id/setup/git/gh-add', 'POST', setup.ghAddKey),
+    endpoint('/api/envs/:id/setup/docker', 'POST', setup.setupDocker),
     endpoint('/api/envs/:id/setup/compose/plan', 'GET', setup.composePlan),
     endpoint('/api/envs/:id/setup/compose/write', 'POST', setup.composeWrite),
     endpoint('/api/envs/:id/setup/run', 'POST', setup.runApp),
@@ -112,31 +112,16 @@ export default async function routes(config) {
     // SEO (?env: the environment whose domain the live checks use)
     endpoint('/api/projects/:id/seo?env', 'GET', seo.get),
     endpoint('/api/projects/:id/seo?env', 'PUT', seo.save),
-    endpoint('/api/projects/:id/seo/audit?env', 'GET', seo.lastAudit),
     endpoint('/api/projects/:id/seo/audit?env', 'POST', seo.audit),
     endpoint('/api/projects/:id/seo/plan?env', 'GET', seo.plan),
     endpoint('/api/projects/:id/seo/write?env', 'POST', seo.write),
-    endpoint('/api/projects/:id/seo/head?file&env', 'GET', seo.head),
-    endpoint('/api/projects/:id/seo/head?env', 'PUT', seo.saveHead),
-    endpoint('/api/projects/:id/seo/social?file&env', 'GET', seo.social),
-    endpoint('/api/projects/:id/seo/asset?path', 'GET', seo.asset),
     endpoint('/api/projects/:id/seo/prerender?env', 'POST', seo.prerender),
-    endpoint('/api/projects/:id/seo/indexnow/key?env', 'POST', seo.indexnowKey),
-    endpoint('/api/projects/:id/seo/indexnow/submit?env', 'POST', seo.indexnowSubmit),
     endpoint('/api/projects/:id/seo/verify?env', 'POST', seo.verify),
-
-    // Keywords
-    endpoint('/api/projects/:id/keywords?env', 'GET', keywords.list),
-    endpoint('/api/projects/:id/keywords', 'POST', keywords.add),
-    endpoint('/api/keywords/:kid', 'PATCH', keywords.update),
-    endpoint('/api/keywords/:kid', 'DELETE', keywords.remove),
-    endpoint('/api/projects/:id/keywords/ideas?seed&depth', 'GET', keywords.ideas),
-    endpoint('/api/projects/:id/keywords/onpage?env', 'GET', keywords.onPage),
-    endpoint('/api/projects/:id/keywords/links?env', 'GET', keywords.links),
-    endpoint('/api/projects/:id/keywords/opportunities?days', 'GET', keywords.opportunities),
-    endpoint('/api/projects/:id/keywords/queries?days', 'GET', keywords.queries),
-    endpoint('/api/projects/:id/keywords/sync?env', 'POST', keywords.sync),
-    endpoint('/api/seo/gsc/connect', 'POST', keywords.connectGsc),
+    endpoint('/api/projects/:id/seo/setup?env', 'GET', seo.setup),
+    endpoint('/api/projects/:id/seo/fix/:step/plan?env', 'GET', seo.fixPlan),
+    endpoint('/api/projects/:id/seo/fix/:step/write?env', 'POST', seo.fixWrite),
+    endpoint('/api/projects/:id/seo/deploy?env', 'POST', seo.deploy),
+    endpoint('/api/projects/:id/seo/playwright?env', 'POST', seo.playwright),
 
     // Jobs
     endpoint('/api/jobs?env&project', 'GET', jobs.list),

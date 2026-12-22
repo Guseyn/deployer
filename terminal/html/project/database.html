@@ -1,0 +1,279 @@
+<template data-layout="project/layout">
+<section data-screen data-needs-env>
+  <div data-heading>
+    <h1 data-title>Database</h1>
+    <span data-muted>PostgreSQL, read-only; every request goes through an SSH tunnel over the droplet</span>
+  </div>
+  <div data-actions>
+    <button type="button" data-autofocus onclick="document.querySelector('#db-connection-dialog').showModal()">Connection</button>
+    <button type="button" onclick="document.querySelector('#db-howto-dialog').showModal()">How to set up</button>
+    <button type="button" onclick="retrigger('#tables-json')">Load tables</button>
+    <button type="button" onclick="retrigger('#migrations-json')">Check migrations</button>
+    <button type="button" onclick="
+      planAndWrite({
+        plan: '/api/envs/' + env.id + '/db/migration-system',
+        write: '/api/envs/' + env.id + '/db/migration-system',
+        title: 'Migration system',
+        intro: 'A small runner (no framework): applies db/migrations/*.sql in order, each in a transaction, and records them.',
+        confirmText: 'Write files',
+        onDone: () => retrigger('#db-json')
+      })
+    ">Init migration system</button>
+  </div>
+
+  <e-json
+    id="db-json"
+    data-reusable
+    data-src="${'/api/envs/' + env.id + '/db'}"
+    data-response-name="dbResponse"
+    data-actions-on-response="
+      if (responseOk(dbResponse)) {
+        mapToTemplate('#db-template', dbResponse.body)
+      }
+    " data-ajax-icon="#loading-project-database-1">
+  </e-json>
+  <term-spinner id="loading-project-database-1">loading…</term-spinner>
+  <div id="db"></div>
+  <template is="e-reusable" id="db-template" data-object-name="info" data-insert-into="#db">
+    <template is="e-if" data-condition-to-display="${!info.configured}">
+      <p data-empty data-text="${'No database in ' + info.envFile + ' yet: see [ How to set up ], then [ Connection ].'}"></p>
+    </template>
+    <template is="e-if" data-condition-to-display="${info.configured}">
+      <dl data-kv>
+        <dt>host</dt><dd data-text="${info.db && info.db.host + ':' + info.db.port}"></dd>
+        <dt>database</dt><dd data-text="${info.db && info.db.database}"></dd>
+        <dt>user</dt><dd data-text="${info.db && info.db.user + (info.db.hasPassword ? '' : ' (no password)')}"></dd>
+        <dt>ssl</dt><dd data-text="${info.db && (info.db.sslmode || 'default') + (info.db.capath ? ' · CA ' + info.db.capath : ' · no CA file')}"></dd>
+        <dt>saved in</dt><dd data-text="${info.envFile}"></dd>
+        <dt>migrations</dt><dd data-text="${info.migrations.dir}"></dd>
+      </dl>
+    </template>
+  </template>
+
+  <!-- Tables: loaded on demand ([ Load tables ]) -->
+  <e-json
+    id="tables-json"
+    data-reusable
+    data-do-not-run-on-activation
+    data-src="${'/api/envs/' + env.id + '/db/tables'}"
+    data-response-name="tablesResponse"
+    data-actions-on-response="
+      if (responseOk(tablesResponse)) {
+        mapToTemplate('#tables-template', tablesResponse.body)
+      }
+    " data-ajax-icon="#loading-project-database-2">
+  </e-json>
+  <term-spinner id="loading-project-database-2" style="display: none">loading…</term-spinner>
+  <div id="tables"></div>
+  <template is="e-reusable" id="tables-template" data-object-name="tables" data-insert-into="#tables">
+    <h2 data-subheading>Tables</h2>
+    <template is="e-if" data-condition-to-display="${tables.length === 0}">
+      <p data-empty>No tables in the public schema yet.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${tables.length > 0}">
+      <table data-table>
+        <thead><tr><th>Table</th><th>Rows (approx.)</th><th>Size</th><th>Columns</th></tr></thead>
+        <tbody>
+          <template is="e-for-each" data-list-to-iterate="${tables}" data-item-name="t">
+            <tr>
+              <td><button type="button" data-table-name="${t.name}" data-columns="${t.columns.map(c => c.name).join(',')}" onclick="
+                const form = document.querySelector('#rows-form')
+                form.querySelector('[name=table]').value = this.getAttribute('data-table-name')
+                form.querySelector('[name=page]').value = '1'
+                form.querySelector('[name=v]').value = ''
+                const select = form.querySelector('[name=k]')
+                select.replaceChildren(...this.getAttribute('data-columns').split(',').map(name => Object.assign(document.createElement('option'), { value: name, textContent: name })))
+                form.hidden = false
+                form.querySelector('#rows-load').click()
+              " data-text="${t.name}"></button></td>
+              <td data-text="${t.approximateRows.toLocaleString()}"></td>
+              <td data-text="${formatBytes(t.bytes)}"></td>
+              <td data-muted data-text="${t.columns.map(c => c.name).join(', ')}"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+  </template>
+
+  <!-- Rows of one table: filter and pages -->
+  <form is="e-form" id="rows-form" data-toolbar hidden>
+    <input type="hidden" name="table">
+    <input type="hidden" name="page" data-is-query-param="true" value="1">
+    <input type="hidden" name="size" data-is-query-param="true" value="25">
+    <label>column <select name="k" data-is-query-param="true"></select></label>
+    <label>contains <input name="v" data-is-query-param="true" autocomplete="off"
+      onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.form.querySelector('[name=page]').value = '1'; this.form.querySelector('#rows-load').click() }"></label>
+    <button
+      type="button"
+      id="rows-load"
+      data-request-url="${'/api/envs/' + env.id + '/db/tables/' + encodeURIComponent(document.querySelector('#rows-form [name=table]').value)}"
+      data-request-method="GET"
+      data-response-name="rowsResponse"
+      data-ajax-icon="#rows-loading"
+      onclick="this.form.submit(this)"
+      data-actions-on-response="
+        if (responseOk(rowsResponse)) {
+          mapToTemplate('#rows-template', rowsResponse.body)
+        }
+      ">Filter</button>
+    <button type="button" onclick="const p = this.form.querySelector('[name=page]'); p.value = String(Math.max(1, Number(p.value) - 1)); this.form.querySelector('#rows-load').click()">Previous</button>
+    <button type="button" onclick="const p = this.form.querySelector('[name=page]'); p.value = String(Number(p.value) + 1); this.form.querySelector('#rows-load').click()">Next</button>
+    <button type="button" onclick="this.form.hidden = true; document.querySelector('#rows').replaceChildren()">Close</button>
+    <term-spinner id="rows-loading" style="display: none">loading rows…</term-spinner>
+  </form>
+  <div id="rows"></div>
+  <template is="e-reusable" id="rows-template" data-object-name="r" data-insert-into="#rows">
+    <h2 data-subheading data-text="${r.table + ' · ' + r.total.toLocaleString() + ' row' + (r.total === 1 ? '' : 's') + ' · page ' + r.page + ' of ' + r.pages}"></h2>
+    <table data-table>
+      <thead><tr>
+        <template is="e-for-each" data-list-to-iterate="${r.columns}" data-item-name="c"><th data-text="${c}"></th></template>
+      </tr></thead>
+      <tbody>
+        <template is="e-for-each" data-list-to-iterate="${r.rows}" data-item-name="row">
+          <tr>
+            <template is="e-for-each" data-list-to-iterate="${r.columns.map(c => row[c])}" data-item-name="v">
+              <td data-text="${v === null || v === undefined ? 'null' : (s => s.length > 60 ? s.slice(0, 60) + '…' : s)(typeof v === 'object' ? JSON.stringify(v) : String(v))}"></td>
+            </template>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </template>
+
+  <!-- Migrations: on demand ([ Check migrations ]) -->
+  <e-json
+    id="migrations-json"
+    data-reusable
+    data-do-not-run-on-activation
+    data-src="${'/api/envs/' + env.id + '/db/migrations'}"
+    data-response-name="migrationsResponse"
+    data-actions-on-response="
+      if (responseOk(migrationsResponse)) {
+        mapToTemplate('#migrations-template', migrationsResponse.body)
+      }
+    " data-ajax-icon="#loading-project-database-3">
+  </e-json>
+  <term-spinner id="loading-project-database-3" style="display: none">loading…</term-spinner>
+  <div id="migrations"></div>
+  <template is="e-reusable" id="migrations-template" data-object-name="m" data-insert-into="#migrations">
+    <h2 data-subheading>Migrations</h2>
+    <template is="e-if" data-condition-to-display="${!m.tableExists}">
+      <p data-notice="warn">No <code>migrations</code> table in the database yet: no migration has run there.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${m.pending.length > 0}">
+      <p data-notice="warn" data-text="${m.pending.length + ' pending: they run on the next deploy if primary.js calls migrate(), or with ENV=' + env.name + ' npm run migrate on the server.'}"></p>
+    </template>
+    <template is="e-if" data-condition-to-display="${m.pending.length === 0 && m.files.length > 0}">
+      <p data-notice="ok">All migration files are applied.</p>
+    </template>
+    <template is="e-if" data-condition-to-display="${m.files.length === 0}">
+      <p data-empty data-text="${'No .sql files in ' + m.dir + '.'}"></p>
+    </template>
+    <template is="e-if" data-condition-to-display="${m.files.length > 0}">
+      <table data-table>
+        <thead><tr><th>File</th><th>Status</th></tr></thead>
+        <tbody>
+          <template is="e-for-each" data-list-to-iterate="${m.files}" data-item-name="f">
+            <tr>
+              <td data-text="${f.name}"></td>
+              <td><span data-pill data-status="${f.applied ? 'done' : 'todo'}" data-text="${f.applied ? 'applied' : 'pending'}"></span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+  </template>
+
+  <dialog is="e-dialog" id="db-connection-dialog" data-size="large">
+    <form is="e-form" data-db-connection>
+      <h2 data-text="${'Connection · ' + env.name}"></h2>
+      <label data-field>Connection string
+        <input name="url" type="password" required data-validation-absence-error-message="required" placeholder="postgresql://user:password@host:25060/db?sslmode=require" autocomplete="off">
+      </label>
+      <label data-field>CA certificate (optional, recommended)
+        <textarea name="ca" rows="6" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+      </label>
+      <p data-muted>Saved only into the env file (git-ignored) as its <code>db</code> block, plus the CA as <code>ssl/db-ca-certificate.crt</code>. The deployer's own database never stores the password.</p>
+      <div data-actions>
+        <button
+          type="button"
+          data-request-url="${'/api/envs/' + env.id + '/db/test'}"
+          data-request-method="POST"
+          data-request-headers="${deployerHeaders}"
+          data-response-name="testResponse"
+          data-button-ajax-text="Testing…"
+          onclick="this.form.submit(this)"
+          data-actions-on-response="
+            responseOk(testResponse, 'Connected: ' + testResponse.body.version + (testResponse.body.size ? ' · ' + testResponse.body.size : ''))
+          ">Test connection</button>
+        <button
+          type="button"
+          data-request-url="${'/api/envs/' + env.id + '/db/save?preview=1'}"
+          data-request-method="POST"
+          data-request-headers="${deployerHeaders}"
+          data-response-name="dbPreview"
+          onclick="this.form.submit(this)"
+          data-actions-on-response="
+            if (responseOk(dbPreview)) {
+              const form = this.form
+              const preview = dbPreview.body
+              reviewChanges({
+                title: 'Save database settings',
+                files: [{ path: preview.envFile, status: 'changed', selected: true, diff: preview.diff, why: 'db block (password hidden here)' }]
+                  .concat(preview.caFile ? [{ path: preview.caFile, status: 'new', selected: true, why: 'CA certificate of the database', content: form.querySelector('[name=ca]').value.trim() }] : []),
+                confirmText: 'Save'
+              }).then(paths => paths && form.submit(form.querySelector('[data-save-db]')))
+            }
+          ">Save to env file</button>
+        <button
+          type="button"
+          hidden
+          data-save-db
+          data-request-url="${'/api/envs/' + env.id + '/db/save'}"
+          data-request-method="POST"
+          data-request-headers="${deployerHeaders}"
+          data-response-name="dbSaved"
+          data-actions-on-response="
+            if (responseOk(dbSaved, 'Saved to ' + dbSaved.body.envFile + '. Deploy (git pull / restart) so the app gets it.')) {
+              closeDialogOf(this)
+              retrigger('#db-json')
+            }
+          ">Save</button>
+
+      </div>
+    </form>
+    <form is="e-form" data-actions>
+      <button
+        type="button"
+        data-request-url="${'/api/envs/' + env.id + '/db/test'}"
+        data-request-method="POST"
+        data-request-headers="${deployerHeaders}"
+        data-response-name="testSavedResponse"
+        data-button-ajax-text="Testing…"
+        onclick="this.form.submit(this)"
+        data-actions-on-response="
+          responseOk(testSavedResponse, 'Connected: ' + testSavedResponse.body.version + (testSavedResponse.body.size ? ' · ' + testSavedResponse.body.size : ''))
+        ">Test saved settings</button>
+    </form>
+  </dialog>
+
+  <dialog is="e-dialog" id="db-howto-dialog" data-size="large">
+    <div>
+      <h2>Set up a managed PostgreSQL database</h2>
+      <ol data-steps>
+        <li>Open <a href="https://cloud.digitalocean.com/databases/new">DigitalOcean → Create → Databases</a>, choose <b>PostgreSQL</b> (latest version).</li>
+        <li><b>Datacenter: the same region as the droplet</b>, so they share the private network (VPC).</li>
+        <li>Pick a plan (the smallest Basic node is enough to start), name it, press <b>Create Database Cluster</b>. It takes a few minutes.</li>
+        <li>On the cluster's <b>Overview</b>, under <b>Trusted sources</b>, add the droplet. The deployer connects <b>through the droplet</b> (SSH tunnel), so your own IP doesn't need adding.</li>
+        <li><b>Users &amp; Databases</b> tab: add a database (e.g. your app's name) and a user for it.</li>
+        <li>Back on <b>Overview → Connection Details</b>: pick that database and user, the <b>VPC network</b> view, and copy the <b>Connection string</b>.</li>
+        <li>Press <b>Download CA certificate</b> and paste its contents in the Connection dialog.</li>
+      </ol>
+      <div data-actions>
+        <button type="button" onclick="this.closest('dialog').close(); document.querySelector('#db-connection-dialog').showModal()">Paste the connection string</button>
+      </div>
+    </div>
+  </dialog>
+</section>
+</template>

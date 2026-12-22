@@ -1,0 +1,122 @@
+<section data-screen>
+  <div data-heading>
+    <h1 data-title>Libraries</h1>
+    <span data-muted>nodes, EHTML, e-ui and e-dev copies in every project, compared with their sources</span>
+  </div>
+  <div data-toolbar>
+    <label>update from
+      <select id="library-source">
+        <option value="local">local checkouts</option>
+        <option value="github">GitHub (default branch)</option>
+      </select>
+    </label>
+    <form is="e-form">
+      <button
+        type="button"
+        data-request-url="/api/libraries/sources/fetch"
+        data-request-method="POST"
+        data-request-headers="${deployerHeaders}"
+        data-response-name="fetchResponse"
+        data-button-ajax-text="Fetching…"
+        onclick="this.form.submit(this)"
+        data-actions-on-response="
+          if (responseOk(fetchResponse)) {
+            const failed = Object.entries(fetchResponse.body).filter(([, v]) => v !== 'ok')
+            failed.length ? toast('error', failed.map(([k, v]) => k + ': ' + v).join('; ')) : toast('success', 'Fetched')
+            retrigger('#sources-json')
+          }
+        ">git fetch checkouts</button>
+    </form>
+  </div>
+
+  <h2 data-subheading>Sources</h2>
+  <e-json
+    id="sources-json"
+    data-reusable
+    data-src="/api/libraries/sources"
+    data-response-name="sourcesResponse"
+    data-actions-on-response="
+      if (responseOk(sourcesResponse)) {
+        mapToTemplate('#sources-template', sourcesResponse.body)
+      }
+    " data-ajax-icon="#loading-libraries-1">
+  </e-json>
+  <term-spinner id="loading-libraries-1">loading…</term-spinner>
+  <div id="sources"><span data-muted>Loading…</span></div>
+  <template is="e-reusable" id="sources-template" data-object-name="sources" data-insert-into="#sources">
+    <table data-table>
+      <thead><tr><th>Library</th><th>Local checkout</th><th>Commit</th><th>Upstream</th></tr></thead>
+      <tbody>
+        <template is="e-for-each" data-list-to-iterate="${sources}" data-item-name="s">
+          <tr>
+            <td><b data-text="${s.name}"></b></td>
+            <td data-text="${s.displayPath + (s.exists ? '' : ' (not found)')}"></td>
+            <td data-text="${s.exists ? (s.sha || '').slice(0, 7) + ' ' + (s.branch || '') + ' · ' + (s.subject || '') + (s.date ? ' · ' + timeAgo(s.date) : '') + (s.dirty ? ' · uncommitted changes' : '') : '-'}"></td>
+            <td data-text="${(s.origin || 'no remote') + (s.ahead ? ' · ' + s.ahead + ' not pushed' : '') + (s.behind ? ' · ' + s.behind + ' to pull' : '') + (s.ahead === 0 && s.behind === 0 ? ' · in sync' : '')}"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+    <p data-muted>Paths can be changed in <a href="/settings">settings</a>. A checkout with uncommitted changes is copied as it is and recorded as &lt;sha&gt;+uncommitted.</p>
+  </template>
+
+  <h2 data-subheading>All projects</h2>
+  <div data-actions>
+    <button type="button" onclick="document.querySelectorAll('#matrix input[type=checkbox]').forEach(c => { c.checked = c.getAttribute('data-status') === 'outdated' })">Select all outdated</button>
+    <button type="button" onclick="
+      const checked = [...document.querySelectorAll('#matrix input:checked')]
+      if (checked.length === 0) { toast('info', 'Select library copies first'); return }
+      const items = checked.map(c => ({ projectId: Number(c.getAttribute('data-project')), lib: c.getAttribute('data-lib'), path: c.getAttribute('data-path') }))
+      const edited = checked.filter(c => c.getAttribute('data-status') === 'modified').length
+      const source = document.querySelector('#library-source').value
+      confirmJob('Update ' + items.length + ' library copies from ' + source + '?' + (edited ? ' ' + edited + ' of them were edited in their project and those edits will be overwritten.' : ''), 'Update',
+        '/api/libraries/update-many', { items, source }, () => retrigger('#matrix-json'))
+    ">Update selected</button>
+  </div>
+  <e-json
+    id="matrix-json"
+    data-reusable
+    data-src="/api/libraries/matrix"
+    data-response-name="matrixResponse"
+    data-actions-on-response="
+      if (responseOk(matrixResponse)) {
+        mapToTemplate('#matrix-template', matrixResponse.body)
+      }
+    " data-ajax-icon="#loading-libraries-2">
+  </e-json>
+  <term-spinner id="loading-libraries-2">loading…</term-spinner>
+  <div id="matrix"><span data-muted>Comparing…</span></div>
+  <template is="e-reusable" id="matrix-template" data-object-name="rows" data-insert-into="#matrix">
+    <table data-table>
+      <thead><tr><th>Project</th><th>Copies (tick to update)</th></tr></thead>
+      <tbody>
+        <template is="e-for-each" data-list-to-iterate="${rows}" data-item-name="p">
+          <tr>
+            <td>
+              <a href="${p.id ? '/project/libraries?id=' + p.id : '/libraries'}" data-text="${p.name}"></a>
+              <div data-muted data-text="${p.path}"></div>
+              <template is="e-if" data-condition-to-display="${Boolean(p.error)}">
+                <div data-notice="error" data-text="${p.error}"></div>
+              </template>
+            </td>
+            <td>
+              <template is="e-for-each" data-list-to-iterate="${p.libraries}" data-item-name="c">
+                <div>
+                  <template is="e-if" data-condition-to-display="${c.status !== 'up-to-date' && c.status !== 'no-source'}">
+                    <input type="checkbox" data-project="${p.id}" data-lib="${c.lib}" data-path="${c.path}" data-status="${c.status}">
+                  </template>
+                  <span data-text="${c.lib + ' '}"></span>
+                  <span data-pill
+                    data-status="${libraryPill(c.status)}"
+                    data-text="${libraryLabel(c.status) + (c.diffCount ? ' · ' + c.diffCount : '')}"></span>
+                  <span data-muted data-text="${c.path}"></span>
+                </div>
+              </template>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+    <p data-muted>"edited" copies are never selected automatically: copy them back to the checkout first (in the project's Libraries), or update knowing the edits are lost. Commit each project before updating.</p>
+  </template>
+</section>

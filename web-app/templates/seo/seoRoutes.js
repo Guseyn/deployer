@@ -7,6 +7,10 @@
 //    {{APP_ROOT}}/seo/prerendered/; everyone else gets the normal page. Same content for both,
 //    only rendered ahead of time, so it isn't cloaking. `Vary: User-Agent` keeps caches correct.
 //    A page without a snapshot is served normally to everyone.
+//    The pages the prerender script found by following links (in prerendered/manifest.json) are
+//    served the same way, from the listed page that serves them (docs.html for /docs/...).
+//    An address whose script moves to another page (/docs opens its first page) sends
+//    crawlers straight there.
 // 3. Serves the Markdown version of each page at <page url>.md (linked from llms.txt).
 import fs from 'fs'
 import path from 'path'
@@ -20,6 +24,14 @@ function readConfig() {
     return JSON.parse(fs.readFileSync(path.join(SEO_DIR, 'seo.json'), 'utf8'))
   } catch {
     return { pages: [], snapshotUserAgents: [] }
+  }
+}
+
+function readManifest() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(SNAPSHOT_DIR, 'manifest.json'), 'utf8'))
+  } catch {
+    return {}
   }
 }
 
@@ -58,11 +70,24 @@ export default function seoEndpoints({ indexFile, cacheControl = 'no-cache' } = 
   if (indexFile && !pages.has('/')) {
     pages.set('/', { url: '/', file: indexFile })
   }
+  const manifest = readManifest()
+  const aliases = new Map()
+  for (const [url, entry] of Object.entries(manifest)) {
+    if (entry.alias) {
+      aliases.set(url, entry.alias)
+    } else if (entry.found && entry.file && !pages.has(url)) {
+      pages.set(url, { url, file: entry.file })
+    }
+  }
   const pageUrls = [...pages.keys()]
 
   const servePage = async ({ stream, headers }, url) => {
     const page = pages.get(url)
     const isBot = botPattern.test(String(headers['user-agent'] || ''))
+    if (isBot && aliases.has(url)) {
+      respond(stream, 301, { location: aliases.get(url), 'cache-control': cacheControl, vary: 'User-Agent' }, '')
+      return
+    }
     const snapshot = isBot ? await readOrNull(path.join(SNAPSHOT_DIR, `${snapshotName(url)}.html`)) : null
     const body = snapshot || await readOrNull(page.file)
     if (!body) {

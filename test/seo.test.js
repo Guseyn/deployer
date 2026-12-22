@@ -131,32 +131,3 @@ test('generated seoRoutes serves snapshots to crawlers and the live page to peop
     process.chdir(cwd)
   }
 })
-
-test('og:image check reads the size of a local image and explains what to fix', async () => {
-  const { imageSize, checkOgImage, socialChecks } = await import('#web-app/lib/seo/social.js')
-  const png = (w, h) => {
-    const b = Buffer.alloc(24)
-    b.write('\x89PNG\r\n\x1a\n', 0, 'binary')
-    b.writeUInt32BE(13, 8)
-    b.write('IHDR', 12)
-    b.writeUInt32BE(w, 16)
-    b.writeUInt32BE(h, 20)
-    return b
-  }
-  assert.deepEqual(imageSize(png(1200, 630)), { type: 'png', width: 1200, height: 630 })
-  const dir = tmpProject({})
-  fs.mkdirSync(path.join(dir, 'web-app/static/images'), { recursive: true })
-  fs.writeFileSync(path.join(dir, 'web-app/static/images/og.png'), png(1200, 630))
-  fs.writeFileSync(path.join(dir, 'web-app/static/images/small.png'), png(300, 300))
-  const good = await checkOgImage({ projectPath: dir, appRoot: 'web-app', origin: 'https://t.com', imageUrl: 'https://t.com/images/og.png' })
-  assert.equal(good.ok, true)
-  const small = await checkOgImage({ projectPath: dir, appRoot: 'web-app', origin: 'https://t.com', imageUrl: '/images/small.png' })
-  assert.equal(small.ok, false)
-  assert.match(small.issues.join(' '), /relative path/)
-  assert.match(small.issues.join(' '), /Too small/)
-  const none = await checkOgImage({ projectPath: dir, appRoot: 'web-app', origin: 'https://t.com', imageUrl: '' })
-  assert.match(none.fix.join(' '), /1200×630/)
-  const checks = socialChecks({ title: 'T', description: 'D', canonical: '', ogTitle: '', ogDescription: '', ogImage: '', ogUrl: '', ogType: '', twitterCard: '' })
-  assert.equal(checks.find(c => c.label === 'og:image').ok, false)
-  assert.equal(checks.find(c => c.label === 'og:title').ok, true, 'falls back to <title>')
-})

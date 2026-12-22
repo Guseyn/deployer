@@ -2,11 +2,10 @@ import { handler, HttpError } from '#web-app/lib/http.js'
 import { getSetting, setSetting } from '#web-app/db/open.js'
 
 // Secrets (tokens, API keys) are write-only from the UI: we only report whether they're set.
-const SECRET_KEYS = ['gsc_client_secret', 'gsc_refresh_token']
+const SECRET_KEYS = []
 const PLAIN_KEYS = [
   'default_le_email', 'projects_dir',
-  'nodes_path', 'ehtml_path', 'eui_path', 'e_dev_path',
-  'gsc_client_id', 'autocomplete_enabled'
+  'nodes_path', 'ehtml_path', 'eui_path', 'e_dev_path'
 ]
 
 export function settingsView() {

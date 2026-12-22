@@ -9,7 +9,7 @@ import runtime from '#nodes/runtime.js'
 /**
  * @typedef {Object} DependencyNode
  * @property {string} filePath
- * @property {{ spec: string, node: DependencyNode }[]} imports
+ * @property {{ spec: string, node: DependencyNode, isImportMapKey: boolean }[]} imports
  * @property {string|null} hash
  */
 
@@ -109,7 +109,8 @@ async function processUrlsInHtmlOrMd(content, baseFolder, srcMapper, importMap) 
   // ─────────────────────────────────────────────────────────────
   runtime.log(`${logSymbols.arrow} Step 3: Processing <script type="module"> blocks...`)
   const moduleRegex = /^([ \t]*)<script\s+type=["']module["'](?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gim
-  const importModuleRegex = /import\s+['"]([^'"]+\.js)['"]/i
+  // with its ?v= if it has one, so a second run updates it like the other URLs
+  const importModuleRegex = /import\s+['"]([^'"]+\.js(?:\?[^'"]*)?)['"]/i
   let moduleMatch
   while ((moduleMatch = moduleRegex.exec(content)) !== null) {
     const outerIndent = moduleMatch[1] || ''
@@ -553,7 +554,11 @@ async function buildDependencyTree(filePath, baseFolder, srcMapper, importMap, v
     }
     const child = await buildDependencyTree(resolved, baseFolder, srcMapper, importMap, visited)
     if (child) {
-      node.imports.push({ spec, node: child })
+      // A bare specifier that is a whole key of the import map ("#mermaid", not
+      // "#docs/x.js") must stay as it is: "#mermaid?v=…" is not in the map, so the
+      // browser can't resolve it. Its version goes in the import map's value instead.
+      const isImportMapKey = Object.prototype.hasOwnProperty.call(importMap || {}, spec) && !spec.endsWith('/')
+      node.imports.push({ spec, node: child, isImportMapKey })
     }
   }
 
@@ -594,9 +599,11 @@ async function computeHashesBottomUp(node, visited = new Set()) {
     return null
   }
 
-  // Avoid revisiting nodes or infinite loops
+  // Each file is processed once. A file seen again is either done (its hash is set)
+  // or an ancestor still being processed: an import cycle, whose import is left
+  // unversioned (its hash isn't known yet)
   if (visited.has(node.filePath)) {
-    return node
+    return node.hash ? node : null
   }
   visited.add(node.filePath)
 
@@ -610,9 +617,9 @@ async function computeHashesBottomUp(node, visited = new Set()) {
   // (2) Traverse all child imports first (post-order traversal)
   // ─────────────────────────────────────────────────────────────
   for (const imp of node.imports) {
-    const child = await computeHashesBottomUp(imp.node)
+    const child = await computeHashesBottomUp(imp.node, visited)
     if (!child) {
-      runtime.log(`${logSymbols.warn} Skipped missing child import for ${imp.spec}`)
+      runtime.log(`${logSymbols.warn} Skipped import ${imp.spec} (missing, or an import cycle)`)
       continue
     }
 
@@ -620,6 +627,9 @@ async function computeHashesBottomUp(node, visited = new Set()) {
     // (3) Replace child import specifier with versioned one
     // ─────────────────────────────────────────────────────────────
     const { spec } = imp
+    if (imp.isImportMapKey) {
+      continue
+    }
 
     // If import already has
     const newSpec = spec.includes('?v=')
