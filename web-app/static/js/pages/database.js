@@ -1,18 +1,15 @@
-// Database page: connection (env file db block), read-only tables, migrations.
+// PostgreSQL DB page: connection (env file db block), read-only tables, migrations.
 // Every query goes through an SSH tunnel over the droplet (see web-app/lib/pg.js).
 
 let dbInfo = null
-let dbTables = []
-let rowsState = { table: null, page: 1, k: '', v: '' }
 
 window.pageInit = async ({ root, env }) => {
   root.querySelectorAll('[data-env-name]').forEach(e => { e.textContent = env.name })
-  dbTables = []
-  rowsState = { table: null, page: 1, k: '', v: '' }
-  root.querySelector('[data-tables]').innerHTML = ''
-  root.querySelector('[data-rows]').innerHTML = ''
+  resetTables()
   root.querySelector('[data-migrations]').innerHTML = ''
+  TableBrowser.rowsUrl = (table) => `/api/envs/${Shell.env.id}/db/tables/${encodeURIComponent(table)}`
   await loadDbInfo()
+  if (dbInfo.configured) await loadTables()
 }
 
 async function loadDbInfo() {
@@ -99,6 +96,7 @@ function saveConnection(button) {
       document.querySelector('#dlg-db-conn').close()
       showSuccessToast(`Saved to ${saved.envFile}. Deploy (git pull / restart) so the app gets it.`, 7000)
       await loadDbInfo()
+      await loadTables()
     }
   })
 }
@@ -113,88 +111,20 @@ function needsDb() {
 function loadTables(button) {
   if (!needsDb()) return
   return busy(button, async () => {
+    const envId = Shell.env.id
+    resetTables()
     const box = Shell.root.querySelector('[data-tables]')
+    box.innerHTML = '<div data-card data-empty>Loading…</div>'
+    let tables
     try {
-      dbTables = await api('GET', `/api/envs/${Shell.env.id}/db/tables`)
+      tables = await api('GET', `/api/envs/${envId}/db/tables`)
     } catch (error) {
-      box.innerHTML = `<div data-notice="error">${h(error.message)}</div>`
-      showErrorToast(error.message)
+      if (envId === Shell.env.id) box.innerHTML = `<div data-notice="error">${h(error.message)}</div>`
       return
     }
-    box.innerHTML = dbTables.length ? `
-      <div data-table-wrap>
-        <table data-table>
-          <thead><tr><th>Table</th><th data-num>Rows (approx.)</th><th data-num>Size</th><th>Columns</th></tr></thead>
-          <tbody>${dbTables.map(t => `
-            <tr style="cursor:pointer" onclick="openTable('${h(t.name)}')">
-              <td><b>${h(t.name)}</b></td>
-              <td data-num>${t.approximateRows.toLocaleString()}</td>
-              <td data-num>${formatBytes(t.bytes)}</td>
-              <td data-font-size="sm" data-color="muted" style="white-space:normal">${h(t.columns.map(c => c.name).join(', '))}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>` : '<div data-card data-empty>No tables in the public schema yet.</div>'
+    if (envId !== Shell.env.id) return
+    showTables(tables.map(t => ({ ...t, rows: t.approximateRows })), { rowsLabel: 'Rows (approx.)', emptyText: 'No tables in the public schema yet.' })
   })
-}
-
-function openTable(name) {
-  rowsState = { table: name, page: 1, k: '', v: '' }
-  return loadRows()
-}
-
-async function loadRows() {
-  const box = Shell.root.querySelector('[data-rows]')
-  const t = dbTables.find(x => x.name === rowsState.table)
-  const q = `page=${rowsState.page}&size=25${rowsState.k && rowsState.v ? `&k=${encodeURIComponent(rowsState.k)}&v=${encodeURIComponent(rowsState.v)}` : ''}`
-  box.innerHTML = '<div data-card data-empty>Loading…</div>'
-  let r
-  try {
-    r = await api('GET', `/api/envs/${Shell.env.id}/db/tables/${encodeURIComponent(rowsState.table)}?${q}`)
-  } catch (error) {
-    box.innerHTML = `<div data-notice="error">${h(error.message)}</div>`
-    return
-  }
-  const cell = (v) => {
-    if (v === null || v === undefined) return '<span data-color="muted">null</span>'
-    const s = typeof v === 'object' ? JSON.stringify(v) : String(v)
-    return h(s.length > 200 ? s.slice(0, 200) + '…' : s)
-  }
-  box.innerHTML = `
-    <div data-card is="e-stack" data-gap="md">
-      <div data-toolbar>
-        <h3 is="e-h" data-flex-grow>${h(r.table)} <span data-font-size="sm" data-color="muted">${r.total.toLocaleString()} row${r.total === 1 ? '' : 's'}${rowsState.v ? ' matching' : ''}</span></h3>
-        <select data-input data-filter-k style="min-width:0;width:auto">${(t ? t.columns.map(c => c.name) : r.columns).map(c => `<option ${c === rowsState.k ? 'selected' : ''}>${h(c)}</option>`).join('')}</select>
-        <input data-input data-filter-v placeholder="contains…" value="${h(rowsState.v)}" style="min-width:10rem">
-        <button data-ghost onclick="filterRows()">Filter</button>
-        <button data-ghost onclick="document.querySelector('[data-rows]').innerHTML = ''">Close</button>
-      </div>
-      <div data-table-wrap>
-        <table data-table>
-          <thead><tr>${r.columns.map(c => `<th>${h(c)}</th>`).join('')}</tr></thead>
-          <tbody>${r.rows.map(row => `<tr>${r.columns.map(c => `<td title="${h(typeof row[c] === 'object' ? JSON.stringify(row[c]) : row[c])}">${cell(row[c])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${r.columns.length}" data-color="muted">No rows</td></tr>`}</tbody>
-        </table>
-      </div>
-      <div data-toolbar>
-        <span data-font-size="sm" data-color="muted" data-flex-grow>Page ${r.page} of ${r.pages}</span>
-        <button data-ghost ${r.page <= 1 ? 'disabled' : ''} onclick="pageRows(-1)">Previous</button>
-        <button data-ghost ${r.page >= r.pages ? 'disabled' : ''} onclick="pageRows(1)">Next</button>
-      </div>
-    </div>`
-  box.querySelector('[data-filter-v]').onkeydown = (e) => { if (e.key === 'Enter') filterRows() }
-}
-
-function filterRows() {
-  const box = Shell.root.querySelector('[data-rows]')
-  rowsState.k = box.querySelector('[data-filter-k]').value
-  rowsState.v = box.querySelector('[data-filter-v]').value.trim()
-  rowsState.page = 1
-  return loadRows()
-}
-
-function pageRows(delta) {
-  rowsState.page = Math.max(1, rowsState.page + delta)
-  return loadRows()
 }
 
 /* ── migrations ──────────────────────────────────────────────────── */
@@ -248,6 +178,6 @@ function initMigrations(button) {
 }
 
 Object.assign(window, {
-  openConnection, testConnection, testSaved, saveConnection, loadTables, openTable, filterRows, pageRows,
+  openConnection, testConnection, testSaved, saveConnection, loadTables,
   loadMigrations, initMigrations
 })

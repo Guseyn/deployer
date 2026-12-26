@@ -1,13 +1,13 @@
 <template data-layout="project/layout">
 <section data-screen data-needs-env>
   <div data-heading>
-    <h1 data-title>Database</h1>
-    <span data-muted>PostgreSQL, read-only; every request goes through an SSH tunnel over the droplet</span>
+    <h1 data-title>PostgreSQL DB</h1>
+    <span data-muted>read-only; every request goes through an SSH tunnel over the droplet</span>
   </div>
   <div data-actions>
     <button type="button" data-autofocus onclick="document.querySelector('#db-connection-dialog').showModal()">Connection</button>
     <button type="button" onclick="document.querySelector('#db-howto-dialog').showModal()">How to set up</button>
-    <button type="button" onclick="retrigger('#tables-json')">Load tables</button>
+    <button type="button" onclick="retrigger('#tables-json')">Refresh tables</button>
     <button type="button" onclick="retrigger('#migrations-json')">Check migrations</button>
     <button type="button" onclick="
       planAndWrite({
@@ -29,6 +29,9 @@
     data-actions-on-response="
       if (responseOk(dbResponse)) {
         mapToTemplate('#db-template', dbResponse.body)
+        if (dbResponse.body.configured) {
+          retrigger('#tables-json')
+        }
       }
     " data-ajax-icon="#loading-project-database-1">
   </e-json>
@@ -50,7 +53,7 @@
     </template>
   </template>
 
-  <!-- Tables: loaded on demand ([ Load tables ]) -->
+  <!-- Tables: loaded when a database is configured, and by [ Refresh tables ] -->
   <e-json
     id="tables-json"
     data-reusable

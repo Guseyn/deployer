@@ -11,6 +11,7 @@ import setup from '#web-app/api/setup.js'
 import scripts from '#web-app/api/scripts.js'
 import remote from '#web-app/api/remote.js'
 import database from '#web-app/api/database.js'
+import sqlite from '#web-app/api/sqlite.js'
 import jobs from '#web-app/api/jobs.js'
 import settings from '#web-app/api/settings.js'
 import libraries from '#web-app/api/libraries.js'
@@ -90,7 +91,7 @@ export default async function routes(config) {
     endpoint('/api/envs/:id/processes', 'GET', remote.processes),
     endpoint('/api/envs/:id/certificates', 'GET', remote.certificates),
 
-    // Database (through an SSH tunnel)
+    // PostgreSQL DB (through an SSH tunnel)
     endpoint('/api/envs/:id/db', 'GET', database.info),
     endpoint('/api/envs/:id/db/test', 'POST', database.test),
     endpoint('/api/envs/:id/db/save', 'POST', database.save),
@@ -99,6 +100,12 @@ export default async function routes(config) {
     endpoint('/api/envs/:id/db/migrations', 'GET', database.migrations),
     endpoint('/api/envs/:id/db/migration-system', 'GET', database.migrationSystemPlan),
     endpoint('/api/envs/:id/db/migration-system', 'POST', database.migrationSystemWrite),
+
+    // SQLite DB (over SSH)
+    endpoint('/api/envs/:id/sqlite', 'GET', sqlite.info),
+    endpoint('/api/envs/:id/sqlite', 'POST', sqlite.save),
+    endpoint('/api/envs/:id/sqlite/tables?file', 'GET', sqlite.tables),
+    endpoint('/api/envs/:id/sqlite/tables/:table?file&page&size&k&v', 'GET', sqlite.rows),
 
     // Libraries (nodes, EHTML, e-ui, e-dev); project id 0 = the deployer itself
     endpoint('/api/libraries/sources', 'GET', libraries.sources),

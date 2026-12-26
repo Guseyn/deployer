@@ -4,7 +4,7 @@
 // A page defines window.pageInit(ctx) and, if it shows one environment at a time, sets
 // <body data-needs-env>. ctx = { project, env, envs, root, reload }.
 
-const PAGES = ['setup', 'scripts', 'logs', 'database', 'processes', 'certificate', 'seo', 'libraries']
+const PAGES = ['setup', 'scripts', 'logs', 'database', 'sqlite', 'processes', 'certificate', 'seo', 'libraries']
 
 function projectPageUrl(page, envId) {
   const env = envId !== undefined ? envId : urlParams.env

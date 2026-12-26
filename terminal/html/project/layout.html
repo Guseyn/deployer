@@ -8,11 +8,12 @@
         <a href="${projectUrl('setup')}" data-selected="${String(location.pathname === '/project/setup')}"><kbd>1</kbd> Setup</a>
         <a href="${projectUrl('scripts')}" data-selected="${String(location.pathname === '/project/scripts')}"><kbd>2</kbd> Remote scripts</a>
         <a href="${projectUrl('logs')}" data-selected="${String(location.pathname === '/project/logs')}"><kbd>3</kbd> Logs</a>
-        <a href="${projectUrl('database')}" data-selected="${String(location.pathname === '/project/database')}"><kbd>4</kbd> Database</a>
-        <a href="${projectUrl('processes')}" data-selected="${String(location.pathname === '/project/processes')}"><kbd>5</kbd> Processes</a>
-        <a href="${projectUrl('certificate')}" data-selected="${String(location.pathname === '/project/certificate')}"><kbd>6</kbd> Certificate</a>
-        <a href="${projectUrl('seo')}" data-selected="${String(location.pathname.startsWith('/project/seo'))}"><kbd>7</kbd> SEO</a>
-        <a href="${projectUrl('libraries')}" data-selected="${String(location.pathname === '/project/libraries')}"><kbd>8</kbd> Libraries</a>
+        <a href="${projectUrl('database')}" data-selected="${String(location.pathname === '/project/database')}"><kbd>4</kbd> PostgreSQL DB</a>
+        <a href="${projectUrl('sqlite')}" data-selected="${String(location.pathname === '/project/sqlite')}"><kbd>5</kbd> SQLite DB</a>
+        <a href="${projectUrl('processes')}" data-selected="${String(location.pathname === '/project/processes')}"><kbd>6</kbd> Processes</a>
+        <a href="${projectUrl('certificate')}" data-selected="${String(location.pathname === '/project/certificate')}"><kbd>7</kbd> Certificate</a>
+        <a href="${projectUrl('seo')}" data-selected="${String(location.pathname.startsWith('/project/seo'))}"><kbd>8</kbd> SEO</a>
+        <a href="${projectUrl('libraries')}" data-selected="${String(location.pathname === '/project/libraries')}"><kbd>9</kbd> Libraries</a>
         <kbd is="e-kbd" data-action="section(1)" hidden>1</kbd>
         <kbd is="e-kbd" data-action="section(2)" hidden>2</kbd>
         <kbd is="e-kbd" data-action="section(3)" hidden>3</kbd>
@@ -21,6 +22,7 @@
         <kbd is="e-kbd" data-action="section(6)" hidden>6</kbd>
         <kbd is="e-kbd" data-action="section(7)" hidden>7</kbd>
         <kbd is="e-kbd" data-action="section(8)" hidden>8</kbd>
+        <kbd is="e-kbd" data-action="section(9)" hidden>9</kbd>
       </nav>
 
       <div data-project-main>

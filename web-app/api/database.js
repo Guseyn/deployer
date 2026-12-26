@@ -11,7 +11,7 @@ import {
 } from '#web-app/lib/state.js'
 import { writePlanned } from '#web-app/lib/scriptTemplates.js'
 
-// Database page. Settings live only in the env file (the app reads them from there);
+// PostgreSQL DB page. Settings live only in the env file (the app reads them from there);
 // the password is never stored in the deployer's SQLite.
 
 const TEMPLATES = fileURLToPath(new URL('../templates/migrations/', import.meta.url))

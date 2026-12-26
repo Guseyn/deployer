@@ -13,7 +13,7 @@ again. Errors of the pages go to `data/terminal-errors.log`, not over the screen
 
 Keys: arrows or `tab`/`shift+tab` move (up/down stay in the project sidebar or out of it: `←`/`→` cross),
 `enter` opens or runs, `space` expands or collapses a row (remote scripts), `esc`/`backspace` close the open dialog or go back a page,
-`1`-`8` open a project's sections (setup, remote scripts, logs, database, processes, certificate, SEO, libraries),
+`1`-`9` open a project's sections (setup, remote scripts, logs, PostgreSQL DB, SQLite DB, processes, certificate, SEO, libraries),
 `r` reloads the page, `q` (or `ctrl+c`) quits.
 
 Copying: select text with the mouse (drag, or double-click a word); it is copied when you release.

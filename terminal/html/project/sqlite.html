@@ -1,0 +1,153 @@
+<template data-layout="project/layout">
+<section data-screen data-needs-env>
+  <div data-heading>
+    <h1 data-title>SQLite DB</h1>
+    <span data-muted>read-only; the files are read on the droplet, over SSH</span>
+  </div>
+
+  <e-json
+    id="sqlite-json"
+    data-reusable
+    data-src="${'/api/envs/' + env.id + '/sqlite'}"
+    data-response-name="sqliteResponse"
+    data-actions-on-response="
+      if (responseOk(sqliteResponse)) {
+        mapToTemplate('#sqlite-template', sqliteResponse.body)
+        if (sqliteResponse.body.folder) {
+          retrigger('#tables-json')
+        }
+      }
+    " data-ajax-icon="#loading-project-sqlite-1">
+  </e-json>
+  <term-spinner id="loading-project-sqlite-1">loading…</term-spinner>
+  <div id="sqlite"></div>
+  <template is="e-reusable" id="sqlite-template" data-object-name="info" data-insert-into="#sqlite">
+    <form is="e-form">
+      <label data-field>Path to the data folder
+        <input name="folder" required data-validation-absence-error-message="required" placeholder="web-app/data" autocomplete="off" value="${info.folder || info.suggestedFolder || ''}">
+      </label>
+      <p data-muted data-text="${'On the server: absolute, or relative to ' + info.workDir + '.'}"></p>
+      <div data-actions>
+        <button
+          type="button"
+          data-autofocus
+          data-request-url="${'/api/envs/' + env.id + '/sqlite'}"
+          data-request-method="POST"
+          data-request-headers="${deployerHeaders}"
+          data-response-name="folderResponse"
+          onclick="this.form.submit(this)"
+          data-actions-on-response="
+            if (responseOk(folderResponse, 'Saved')) {
+              retrigger('#tables-json')
+            }
+          ">Save</button>
+        <button type="button" onclick="retrigger('#tables-json')">Refresh tables</button>
+      </div>
+    </form>
+  </template>
+
+  <!-- Tables of one file: the first in the folder, or the one picked -->
+  <input type="hidden" id="sqlite-file">
+  <e-json
+    id="tables-json"
+    data-reusable
+    data-do-not-run-on-activation
+    data-src="${'/api/envs/' + env.id + '/sqlite/tables' + (document.querySelector('#sqlite-file').value ? '?file=' + encodeURIComponent(document.querySelector('#sqlite-file').value) : '')}"
+    data-response-name="tablesResponse"
+    data-actions-on-response="
+      document.querySelector('#rows-form').hidden = true
+      document.querySelector('#rows').replaceChildren()
+      if (responseOk(tablesResponse)) {
+        mapToTemplate('#tables-template', tablesResponse.body)
+      } else {
+        document.querySelector('#sqlite-file').value = ''
+      }
+    " data-ajax-icon="#loading-project-sqlite-2">
+  </e-json>
+  <term-spinner id="loading-project-sqlite-2" style="display: none">loading…</term-spinner>
+  <div id="tables"></div>
+  <template is="e-reusable" id="tables-template" data-object-name="db" data-insert-into="#tables">
+    <template is="e-if" data-condition-to-display="${db.files.length === 0}">
+      <p data-empty data-text="${'No SQLite files in ' + db.folder + '.'}"></p>
+    </template>
+    <template is="e-if" data-condition-to-display="${db.files.length > 1}">
+      <div data-actions>
+        <template is="e-for-each" data-list-to-iterate="${db.files}" data-item-name="f">
+          <button type="button" data-file="${f.name}" onclick="document.querySelector('#sqlite-file').value = this.getAttribute('data-file'); retrigger('#tables-json')" data-text="${f.name}"></button>
+        </template>
+      </div>
+    </template>
+    <template is="e-if" data-condition-to-display="${db.files.length > 0}">
+      <h2 data-subheading data-text="${db.file + (db.tables.length ? '' : ' · no tables yet')}"></h2>
+      <table data-table>
+        <thead><tr><th>Table</th><th>Rows</th><th>Columns</th></tr></thead>
+        <tbody>
+          <template is="e-for-each" data-list-to-iterate="${db.tables}" data-item-name="t">
+            <tr>
+              <td><button type="button" data-table-name="${t.name}" data-file="${db.file}" data-columns="${t.columns.map(c => c.name).join(',')}" onclick="
+                const form = document.querySelector('#rows-form')
+                form.querySelector('[name=table]').value = this.getAttribute('data-table-name')
+                form.querySelector('[name=file]').value = this.getAttribute('data-file')
+                form.querySelector('[name=page]').value = '1'
+                form.querySelector('[name=v]').value = ''
+                const select = form.querySelector('[name=k]')
+                select.replaceChildren(...this.getAttribute('data-columns').split(',').map(name => Object.assign(document.createElement('option'), { value: name, textContent: name })))
+                form.hidden = false
+                form.querySelector('#rows-load').click()
+              " data-text="${t.name}"></button></td>
+              <td data-text="${t.rows.toLocaleString()}"></td>
+              <td data-muted data-text="${t.columns.map(c => c.name).join(', ')}"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </template>
+  </template>
+
+  <!-- Rows of one table: filter and pages -->
+  <form is="e-form" id="rows-form" data-toolbar hidden>
+    <input type="hidden" name="table">
+    <input type="hidden" name="file" data-is-query-param="true">
+    <input type="hidden" name="page" data-is-query-param="true" value="1">
+    <input type="hidden" name="size" data-is-query-param="true" value="25">
+    <label>column <select name="k" data-is-query-param="true"></select></label>
+    <label>contains <input name="v" data-is-query-param="true" autocomplete="off"
+      onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.form.querySelector('[name=page]').value = '1'; this.form.querySelector('#rows-load').click() }"></label>
+    <button
+      type="button"
+      id="rows-load"
+      data-request-url="${'/api/envs/' + env.id + '/sqlite/tables/' + encodeURIComponent(document.querySelector('#rows-form [name=table]').value)}"
+      data-request-method="GET"
+      data-response-name="rowsResponse"
+      data-ajax-icon="#rows-loading"
+      onclick="this.form.submit(this)"
+      data-actions-on-response="
+        if (responseOk(rowsResponse)) {
+          mapToTemplate('#rows-template', rowsResponse.body)
+        }
+      ">Filter</button>
+    <button type="button" onclick="const p = this.form.querySelector('[name=page]'); p.value = String(Math.max(1, Number(p.value) - 1)); this.form.querySelector('#rows-load').click()">Previous</button>
+    <button type="button" onclick="const p = this.form.querySelector('[name=page]'); p.value = String(Number(p.value) + 1); this.form.querySelector('#rows-load').click()">Next</button>
+    <button type="button" onclick="this.form.hidden = true; document.querySelector('#rows').replaceChildren()">Close</button>
+    <term-spinner id="rows-loading" style="display: none">loading rows…</term-spinner>
+  </form>
+  <div id="rows"></div>
+  <template is="e-reusable" id="rows-template" data-object-name="r" data-insert-into="#rows">
+    <h2 data-subheading data-text="${r.table + ' · ' + r.total.toLocaleString() + ' row' + (r.total === 1 ? '' : 's') + ' · page ' + r.page + ' of ' + r.pages}"></h2>
+    <table data-table>
+      <thead><tr>
+        <template is="e-for-each" data-list-to-iterate="${r.columns}" data-item-name="c"><th data-text="${c}"></th></template>
+      </tr></thead>
+      <tbody>
+        <template is="e-for-each" data-list-to-iterate="${r.rows}" data-item-name="row">
+          <tr>
+            <template is="e-for-each" data-list-to-iterate="${r.columns.map(c => row[c])}" data-item-name="v">
+              <td data-text="${v === null || v === undefined ? 'null' : (s => s.length > 60 ? s.slice(0, 60) + '…' : s)(typeof v === 'object' ? JSON.stringify(v) : String(v))}"></td>
+            </template>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </template>
+</section>
+</template>

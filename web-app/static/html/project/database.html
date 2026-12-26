@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Database · Deployer</title>
+  <title>PostgreSQL DB · Deployer</title>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/normalize.css">
   <link rel="stylesheet" href="/css/e-ui.css">
@@ -14,6 +14,7 @@
   </script>
   <script src="/js/app.js"></script>
   <script src="/js/shell.js"></script>
+  <script src="/js/table-browser.js"></script>
   <script src="/js/pages/database.js"></script>
   <script type="module">
     import '#ehtml/main'
@@ -31,7 +32,7 @@
     <div data-page="database" is="e-stack" data-gap="lg">
       <div data-card is="e-stack" data-gap="md">
         <div data-toolbar>
-          <h3 is="e-h" data-flex-grow>PostgreSQL</h3>
+          <h3 is="e-h" data-flex-grow>PostgreSQL DB</h3>
           <button data-ghost onclick="document.querySelector('#dlg-db-howto').showModal()">How to set up</button>
           <button data-primary onclick="openConnection()">Connection</button>
         </div>
@@ -42,8 +43,8 @@
         <e-tab data-title="Tables">
           <div is="e-stack" data-gap="md" style="padding-top: var(--e-spacing-lg)">
             <div data-toolbar>
-              <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">Read-only. Opens an SSH tunnel through the droplet for each request.</p>
-              <button data-ghost onclick="loadTables(this)">Load tables</button>
+              <p data-font-size="sm" data-color="muted" data-flex-grow style="margin:0">Read-only, through an SSH tunnel over the droplet. Click a table to see its rows.</p>
+              <button data-ghost onclick="loadTables(this)">Refresh</button>
             </div>
             <div data-tables></div>
             <div data-rows></div>
